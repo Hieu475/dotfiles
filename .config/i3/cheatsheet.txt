@@ -19,7 +19,7 @@ Super + Shift + h/j/k/l     Di chuyển cửa sổ (hoặc Shift + mũi tên)
 Super + a                   Chọn khối cha
 Super + Space               Chọn giữa cửa sổ xếp ô và cửa sổ nổi
 Super + Shift + q           Đóng cửa sổ
-Super + Ctrl + Shift + q    Đóng CƯỠNG BỨC cửa sổ đang chọn (khi đóng thường không được)
+Super + Ctrl + Shift + q    Đóng CƯỠNG BỨC: bấm rồi click vào cửa sổ bị treo
 
 === BỐ CỤC ===
 (Tự động)                   Autotiling tự chọn chia ngang/dọc theo hình dạng cửa sổ
@@ -40,8 +40,8 @@ Super + Shift + -           Cất cửa sổ vào scratchpad
 Super + 1..9, 0             Đến workspace 1-10 (1-5 laptop, 6-10 màn hình ngoài)
 Super + Shift + 1..9, 0     Chuyển cửa sổ sang workspace đó
 Super + Tab                 Quay lại workspace trước
-Super + Shift + m           Lật màn hình ngoài trái <-> phải (nhớ riêng cho từng màn hình)
-Super + Ctrl + m            Nhận lại màn hình và áp dụng bố cục đã lưu
+Super + Shift + m           Lật màn hình ngoài trái <-> phải
+Super + Ctrl + m            Nhận màn hình vừa cắm / áp dụng lại bố cục
 Super + Ctrl + trái/phải    Chuyển con trỏ sang màn hình trái/phải
 Super + Ctrl + Shift + trái/phải   Đẩy cả workspace sang màn hình kia
 

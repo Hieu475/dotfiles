@@ -63,7 +63,7 @@ def explicit_programs():
 
 # system autostart entries of i3 tools that GNOME would otherwise run: each needs a user
 # override that keeps the command and limits it to i3
-I3_ONLY_ENTRIES = ("picom", "autorandr")
+I3_ONLY_ENTRIES = ("picom",)
 # files that act on every desktop, so the i3 setup must not ship them
 SHARED_FILES = (".xsessionrc", ".xprofile", ".profile", ".config/gtk-3.0/settings.ini",
                 ".config/gtk-4.0/settings.ini")

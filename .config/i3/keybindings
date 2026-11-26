@@ -42,8 +42,8 @@ bindsym --whole-window $mod+button5 workspace next_on_output
 
 # ---- windows --------------------------------------------------------------
 bindsym $mod+Shift+q kill
-# Super+Ctrl+Shift+q: force-close the focused window when a normal close does nothing
-bindsym $mod+Ctrl+Shift+q exec --no-startup-id ~/.config/i3/force-close.py
+# Super+Ctrl+Shift+q: force-close a window that ignores a normal close (then click it)
+bindsym $mod+Ctrl+Shift+q exec --no-startup-id xkill
 
 # focus (vim keys, or arrows)
 bindsym $mod+h focus left
@@ -66,8 +66,8 @@ bindsym $mod+Shift+Up move up
 bindsym $mod+Shift+Right move right
 
 # split orientation for the next window
-bindsym $mod+Ctrl+h split h, mark _manual
-bindsym $mod+v split v, mark _manual
+bindsym $mod+Ctrl+h split h
+bindsym $mod+v split v
 
 # fullscreen, layouts, floating
 bindsym $mod+f fullscreen toggle
@@ -110,8 +110,8 @@ bindsym $mod+Shift+8 move container to workspace number $ws8
 bindsym $mod+Shift+9 move container to workspace number $ws9
 bindsym $mod+Shift+0 move container to workspace number $ws10
 
-# external monitor: Super+Shift+m flips it left <-> right (and remembers that for this monitor),
-# Super+Ctrl+m re-detects the monitors and re-applies the saved layout
+# external monitor: Super+Shift+m flips it left <-> right,
+# Super+Ctrl+m re-applies the layout (after plugging in a screen)
 bindsym $mod+Shift+m exec --no-startup-id ~/.config/i3/flip-monitor.sh
 bindsym $mod+Ctrl+m exec --no-startup-id ~/.config/i3/monitor-setup.sh
 

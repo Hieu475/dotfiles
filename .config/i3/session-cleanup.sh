@@ -9,7 +9,7 @@ id=$1
 
 # process names as in /proc/<pid>/comm (at most 15 characters)
 HELPERS="i3blocks picom copyq nm-applet xfce4-power-man ibus-daemon ibus-ui-gtk3 ibus-x11 \
-ibus-extension- ibus-engine-bam xss-lock polkit-gnome-au flameshot i3lock udevadm"
+ibus-extension- ibus-engine-bam xss-lock polkit-gnome-au flameshot i3lock"
 
 belongs_to_session() {
     tr '\0' '\n' 2>/dev/null <"/proc/$1/environ" | grep -qx "I3_SESSION_ID=$id"

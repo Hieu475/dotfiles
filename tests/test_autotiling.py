@@ -11,7 +11,6 @@ import i3ipc
 
 REPO = os.environ["REPO"]
 DAEMON = os.environ.get("AUTOTILING", f"{REPO}/.config/i3/autotiling.py")
-MARK = "^_manual$"
 
 i3 = i3ipc.Connection()
 windows = {}
@@ -82,9 +81,6 @@ def reset():
     run(f"workspace t{workspace_number}")
 
 
-def marked():
-    return [c.window_title for c in i3.get_tree().find_marked(MARK)]
-
 
 def below(top, bottom):
     a, b = find(top).rect, find(bottom).rect
@@ -109,131 +105,30 @@ def check(name, passed, detail=""):
     print(("PASS " if passed else "FAIL ") + name + ("" if passed else f"   -> {detail}"), flush=True)
 
 
-def two_windows_b_marked_horizontal():
-    """b is tall, so automatic tiling would split it vertically; the user chooses horizontal"""
+def test_tiling():
     reset()
     spawn("a")
     spawn("b")
-    focus("b")
-    run("split h, mark _manual")
-
-
-# ---- tests --------------------------------------------------------------------
-def test_basics():
-    reset()
-    spawn("a")
-    spawn("b")
+    check("a wide window is split horizontally (b beside a)", beside("a", "b"), layout())
     spawn("c")
-    check("automatic: a tall window is split vertically", below("b", "c"), layout())
-
-    two_windows_b_marked_horizontal()
-    focus("a")
-    focus("b")
-    check("manual choice survives focus changes", marked() == ["b"], marked())
-    spawn("c")
-    check("next window opens as chosen (beside)", beside("b", "c"), layout())
-    check("the choice is used up", marked() == [], marked())
-
-    reset()
-    spawn("a")
-    run("split v, mark _manual")
-    spawn("b")
-    check("manual vertical on a wide window", below("a", "b"), layout())
-
-    two_windows_b_marked_horizontal()
-    focus("a")
-    spawn("x")
-    check("a window opened elsewhere keeps the choice", marked() == ["b"], marked())
-
-
-def test_single_override():
-    two_windows_b_marked_horizontal()
-    run("split v, mark _manual")
-    check("pressing the other split key keeps one mark", marked() == ["b"], marked())
-    spawn("c")
-    check("...and the newest direction wins", below("b", "c"), layout())
-
-    two_windows_b_marked_horizontal()
-    focus("a")
-    run("split h, mark _manual")
-    check("pressing on another window moves the mark", marked() == ["a"], marked())
-
-    two_windows_b_marked_horizontal()
-    first_workspace = i3.get_tree().find_focused().workspace().name
-    run("workspace other")
-    spawn("z")
-    run("split v, mark _manual")
-    check("only one pending choice across workspaces", marked() == ["z"], marked())
-    run(f"workspace {first_workspace}")
-
-
-def test_stale():
-    cases = [
-        ("moved to another workspace", "move container to workspace elsewhere"),
-        ("moved to the scratchpad", "move scratchpad"),
-        ("made floating", "floating enable"),
-        ("moved to another container on the same workspace", "move left"),
-    ]
-    for name, command in cases:
-        two_windows_b_marked_horizontal()
-        run(command)
-        check(f"dropped: {name}", marked() == [], marked())
-
-    two_windows_b_marked_horizontal()
-    run("layout tabbed")
-    focus("a")
-    focus("b")
-    check("dropped: container turned into tabs", marked() == [], marked())
-
-
-def test_lifecycle():
-    reset()
-    spawn("a")
-    run("split v, mark _manual")
+    check("a tall window is split vertically (c below b)", below("b", "c"), layout())
     spawn("dialog", "floatme")
-    check("a floating window does not use up the choice (single window)", marked() == ["a"], marked())
+    check("a floating window is left alone", find("dialog").floating in ("auto_on", "user_on"), layout())
     close("dialog")
-    focus("a")
-    spawn("b")
-    check("...and the next tiled window opens as chosen", below("a", "b"), layout())
-
-    two_windows_b_marked_horizontal()
-    spawn("dialog", "floatme")
-    check("a floating window does not use up the choice (two windows)", marked() == ["b"], marked())
-
-    two_windows_b_marked_horizontal()
-    close("a")
-    check("closing another window keeps the choice", marked() == ["b"], f"{marked()} {layout()}")
-    focus("b")
-    spawn("c")
-    check("...and the next window opens as chosen", beside("b", "c"), layout())
-
-    two_windows_b_marked_horizontal()
-    close("b")
-    check("closing the marked window leaves no mark", marked() == [], marked())
-    spawn("c")
+    run("layout tabbed")
     spawn("d")
-    check("...and automatic tiling continues", below("c", "d"), layout())
+    check("a new window in tabs becomes a tab (no split)", find("d").parent.layout == "tabbed", layout())
 
-    two_windows_b_marked_horizontal()
-    stop_daemon()
-    start_daemon()
+
+def test_focus_history():
+    reset()
+    spawn("a")
+    spawn("b")
     focus("a")
     focus("b")
-    check("a daemon restart keeps the pending choice", marked() == ["b"], marked())
-    spawn("c")
-    check("...which is still honoured", beside("b", "c"), layout())
-
-    two_windows_b_marked_horizontal()
-    run("rename workspace to renamed")
-    focus("a")
-    focus("b")
-    check("renaming the workspace keeps the choice", marked() == ["b"], marked())
-
-    two_windows_b_marked_horizontal()
-    run("workspace faraway")
-    spawn("z")
-    check("a window on another workspace keeps the choice", marked() == ["b"], marked())
+    subprocess.run(["/usr/bin/python3", f"{REPO}/.config/i3/focus-last.py"])
+    settle()
+    check("focus-last jumps back to the previous window", i3.get_tree().find_focused().window_title == "a")
 
 
 def test_split_targets_the_inspected_window():
@@ -255,8 +150,7 @@ def test_split_targets_the_inspected_window():
 def main():
     start_daemon()
     try:
-        for test in (test_basics, test_single_override, test_stale, test_lifecycle,
-                     test_split_targets_the_inspected_window):
+        for test in (test_tiling, test_focus_history, test_split_targets_the_inspected_window):
             print(f"-- {test.__name__}", flush=True)
             try:
                 test()

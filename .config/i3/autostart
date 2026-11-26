@@ -8,8 +8,6 @@ exec --no-startup-id nm-applet
 exec --no-startup-id picom
 exec --no-startup-id xfce4-power-manager
 
-# re-apply the monitor layout when a screen is plugged in or removed
-exec_always --no-startup-id ~/.config/i3/hotplug-watch.sh
 
 # lock (black) before suspend and when the X screensaver fires
 exec --no-startup-id xss-lock --transfer-sleep-lock -- ~/.config/i3/locker.sh

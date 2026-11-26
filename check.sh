@@ -59,7 +59,7 @@ if [ "$bad" -eq 0 ]; then echo "ok    referenced scripts ($(printf '%s\n' "$refs
 /usr/bin/python3 tools/check_config.py || fail=1
 
 missing=""
-for c in i3 i3blocks i3lock xss-lock udevadm stdbuf rofi picom autorandr xrandr xset xsetroot xinput xkill pactl nmcli \
+for c in i3 i3blocks i3lock xss-lock rofi picom xrandr xset xsetroot xinput xkill pactl nmcli \
          notify-send zenity brightnessctl xfconf-query xfce4-power-manager nm-applet ibus flameshot copyq \
          thunar ghostty btop; do
     command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
