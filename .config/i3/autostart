@@ -36,7 +36,8 @@ exec_always --no-startup-id ~/.config/i3/monitor-setup.sh
 exec_always --no-startup-id ~/.config/i3/input-setup.sh
 
 # Vietnamese input: GNOME started ibus for you, i3 does not
-exec --no-startup-id ibus-daemon -drx
+# (start-ime.sh keeps the keyboard layout US; plain ibus-daemon would switch it to Vietnamese)
+exec --no-startup-id ~/.config/i3/start-ime.sh
 
 
 # clipboard history (Flameshot is not started here: `flameshot gui` launches it on demand)
