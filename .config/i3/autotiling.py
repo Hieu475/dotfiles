@@ -46,7 +46,7 @@ def on_focus(i3, event):
     adjust(i3)
 
 
-# (window id, workspace name, parent container id) at the time of the manual choice
+# (window id, workspace id, parent id) at the time of the manual choice: container ids only
 manual_state = None
 
 
@@ -67,7 +67,7 @@ def check_manual(i3, tree=None, fresh=False):
             return
         con = marked[0]
         ws = con.workspace()
-        context = (con.id, ws.name if ws else None, con.parent.id if con.parent else None)
+        context = (con.id, ws.id if ws else None, con.parent.id if con.parent else None)
         unusable = (
             con.floating in ("auto_on", "user_on")
             or con.parent is None
@@ -104,11 +104,13 @@ def on_new(i3, event):
     try:
         # i3 reports 'focus' before 'new', so the new window may already be wrapped in a
         # container of its own: look anywhere below the marked window's parent.
-        for marked in i3.get_tree().find_marked(f"^{MANUAL_MARK}$"):
-            new_id = event.container.id
-            if marked.id != new_id and marked.parent is not None:
-                if any(c.id == new_id for c in marked.parent.descendants()):
-                    i3.command(f"unmark {MANUAL_MARK}")
+        tree = i3.get_tree()
+        new = tree.find_by_id(event.container.id)
+        if new is not None and new.floating not in ("auto_on", "user_on"):
+            for marked in tree.find_marked(f"^{MANUAL_MARK}$"):
+                if marked.id != new.id and marked.parent is not None:
+                    if any(c.id == new.id for c in marked.parent.descendants()):
+                        i3.command(f"unmark {MANUAL_MARK}")
     except Exception:
         pass
     adjust(i3)
@@ -151,7 +153,8 @@ def adjust(i3, _event=None):
 
         want = "vertical" if con.rect.height > con.rect.width else "horizontal"
         if parent.orientation != want:
-            i3.command("split v" if want == "vertical" else "split h")
+            direction = "v" if want == "vertical" else "h"
+            i3.command(f"[con_id={con.id}] split {direction}")
     except Exception:
         # never let a transient error (window closed mid-query) kill the daemon
         pass

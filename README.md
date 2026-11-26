@@ -36,20 +36,31 @@ Ngoài ra cần: Ghostty, Brave, font **JetBrainsMono Nerd Font**.
 ## Kiểm tra trước khi dùng
 
 ```sh
-./check.sh
+./check.sh              # tĩnh: cú pháp, script được gọi, import Python, chương trình chạy trùng (hỏi dex)
+./check.sh --runtime    # thêm: daemon chạy trùng / thiếu trong phiên i3 đang mở
+./tests/run.sh          # thử quản lý cửa sổ với cửa sổ thật, trong X ảo riêng (cần xvfb, xterm)
 ```
 
-Kiểm tra cú pháp i3, shell, Python; mọi script được config gọi tới phải tồn tại và chạy được;
-cảnh báo nếu thiếu chương trình. Không kiểm tra được: lệnh viết sau `bindsym` và hành vi khi i3 đang chạy.
+`tests/run.sh` không đụng tới phiên đang dùng. Không kiểm tra được: phím bấm thật, lệnh viết sau `bindsym`,
+giao diện (picom, bar).
+
+GitHub Actions (`.github/workflows/check.yml`) chạy `check.sh` và `tests/run.sh` mỗi lần push và mỗi pull request.
 
 ## Đo hiệu năng
 
-Chạy trong phiên i3, mở cùng một bộ ứng dụng mỗi lần so sánh:
+Chạy trong phiên i3, mở cùng một bộ ứng dụng ở cả hai lần:
 
 ```sh
-./bench.py 60 > truoc.txt   # đổi config, đăng nhập lại
-./bench.py 60 > sau.txt
+./bench.py --save before.json     # 3 lượt, mỗi lượt 20 giây
+# đổi config, đăng nhập lại
+./bench.py --save after.json
+./bench.py --compare before.json after.json
 ```
+
+- PSS chia bộ nhớ dùng chung cho các tiến trình nên cộng được. RSS đếm trùng, tổng sẽ cao hơn thật.
+  Tiến trình không đọc được PSS (ví dụ Xorg) hiện `-` và không nằm trong tổng PSS.
+- CPU ghi theo % của **một nhân** và % của **cả máy**.
+- Kết quả là trung vị của 3 lượt. Chênh lệch quá nhỏ hoặc các lượt chồng lấn nhau không được coi là cải thiện.
 
 ## Chương trình tự chạy
 
@@ -68,6 +79,7 @@ dex --autostart --environment i3 --dry-run
 `Super + v` (chia dọc) và `Super + Ctrl + h` (chia ngang) được giữ cho cửa sổ đó tới khi cửa sổ
 tiếp theo mở ra cạnh nó. Lựa chọn bị hủy nếu cửa sổ đó được chuyển sang khung hoặc workspace khác,
 vào scratchpad, chuyển thành nổi hoặc nằm trong khung tab.
+Cửa sổ nổi (hộp thoại, popup) mở ra không làm mất lựa chọn; đổi tên workspace cũng vậy.
 
 ## CopyQ
 
