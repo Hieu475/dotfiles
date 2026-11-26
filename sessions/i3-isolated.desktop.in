@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=i3 (Isolated)
+Comment=i3 session separated from GNOME
+Exec=__HOME__/.local/bin/start-i3-session
+TryExec=/usr/bin/i3
+Type=Application
+DesktopNames=i3

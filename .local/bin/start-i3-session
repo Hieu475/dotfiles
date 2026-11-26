@@ -1,0 +1,18 @@
+#!/bin/sh
+# Starts the isolated i3 session (login screen entry "i3 (Isolated)").
+# Everything exported here reaches only i3 and the programs it starts, never GNOME.
+
+# Qt apps: dark theme through qt5ct (~/.config/qt5ct)
+export QT_QPA_PLATFORMTHEME=qt5ct
+# GTK 3 apps: dark theme for this session only (no shared gtk settings.ini)
+export GTK_THEME=Yaru-prussiangreen-dark
+# marks the processes of this login, so that only they are stopped at logout
+I3_SESSION_ID="i3-$$-$(date +%s)"
+export I3_SESSION_ID
+
+/usr/bin/i3
+status=$?
+
+# stop the i3 helpers that would otherwise survive into the next (GNOME) login
+"$HOME/.config/i3/session-cleanup.sh" "$I3_SESSION_ID"
+exit "$status"

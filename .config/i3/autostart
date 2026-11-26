@@ -1,9 +1,15 @@
 # Programs started with i3. exec_always lines re-run on every reload, exec lines only at login.
 
-# XDG autostart entries. Through these, dex also starts: nm-applet (wifi tray), picom (compositor,
-# vsync) and xfce4-power-manager. Do not add 'exec' lines for them here, they would start twice.
-# See what dex starts:  dex --autostart --environment i3 --dry-run
-exec --no-startup-id dex --autostart --environment i3
+# No 'dex' here on purpose: it would run every system autostart entry, including Ubuntu/GNOME ones.
+# Everything the i3 session needs is listed in this file.
+
+# wifi tray applet, compositor (vsync fixes tearing on the hybrid laptop), battery/lid/power button
+exec --no-startup-id nm-applet
+exec --no-startup-id picom
+exec --no-startup-id xfce4-power-manager
+
+# re-apply the monitor layout when a screen is plugged in or removed
+exec_always --no-startup-id ~/.config/i3/hotplug-watch.sh
 
 # lock (black) before suspend and when the X screensaver fires
 exec --no-startup-id xss-lock --transfer-sleep-lock -- ~/.config/i3/locker.sh

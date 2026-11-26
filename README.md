@@ -8,15 +8,15 @@ Cấu hình i3 tối giản: tự chia ô (autotiling), gom tab, thanh bar i3blo
 |---|---|
 | `.config/i3/` | Config i3 tách file (`workspaces`, `appearance`, `rules`, `keybindings`, `autostart`) và các script |
 | `.config/i3blocks/` | Thanh bar: mỗi mục là một script, bấm / bấm phải / lăn chuột |
-| `.config/rofi`, `picom`, `qt5ct`, `gtk-3.0`, `gtk-4.0` | Launcher, compositor, giao diện tối |
+| `.config/rofi`, `picom`, `qt5ct` | Launcher, compositor, giao diện tối cho Qt |
 | `.config/xfce4/.../xfce4-power-manager.xml` | Quản lý pin và nguồn (không hiện icon khay, bar đã có mục pin) |
-| `.config/autostart/` | Ẩn một số ứng dụng chạy nền (Evolution, update-notifier...) |
-| `.xsessionrc` | `QT_QPA_PLATFORMTHEME=qt5ct` |
+| `.config/autostart/` | Giữ `picom`, `autorandr` không chạy trong GNOME |
+| `.local/bin/`, `sessions/` | Launcher và mục đăng nhập của phiên i3 riêng |
 
 ## Gói cần cài
 
 ```sh
-sudo apt install i3 i3lock i3blocks xss-lock dex rofi picom autorandr python3-i3ipc \
+sudo apt install i3 i3lock i3blocks xss-lock rofi picom autorandr python3-i3ipc \
   policykit-1-gnome pavucontrol network-manager network-manager-gnome xfce4-power-manager \
   xfce4-notifyd xfconf qt5ct flameshot copyq thunar ibus-bamboo btop \
   brightnessctl xinput zenity libnotify-bin x11-utils x11-xserver-utils pulseaudio-utils libglib2.0-bin
@@ -62,14 +62,29 @@ Chạy trong phiên i3, mở cùng một bộ ứng dụng ở cả hai lần:
 - CPU ghi theo % của **một nhân** và % của **cả máy**.
 - Kết quả là trung vị của 3 lượt. Chênh lệch quá nhỏ hoặc các lượt chồng lấn nhau không được coi là cải thiện.
 
-## Chương trình tự chạy
+## Tách i3 và GNOME
 
-`dex` đọc `/etc/xdg/autostart` và tự khởi động `nm-applet`, `picom`, `xfce4-power-manager`,
-nên `autostart` của i3 không gọi lại chúng. `pasystray` (nếu đã cài) bị ẩn bằng
-`.config/autostart/pasystray.desktop` vì bar đã có mục âm lượng. Xem danh sách:
+| | Cách làm |
+|---|---|
+| Phiên đăng nhập | Mục **i3 (Isolated)** chạy `.local/bin/start-i3-session`. Biến cho Qt và GTK chỉ đặt ở đây |
+| Chương trình tự chạy | i3 **không dùng `dex`**: `.config/i3/autostart` liệt kê rõ từng thứ |
+| `picom`, `autorandr` | File trong `.config/autostart/` giữ nguyên lệnh và thêm `OnlyShowIn=i3;` nên GNOME không chạy |
+| Cắm/rút màn hình | `hotplug-watch.sh` (chỉ trong i3), thay dịch vụ `autorandr` chạy toàn hệ thống |
+| Đăng xuất i3 | `session-cleanup.sh` chỉ dừng tiện ích của phiên đó; tmux, job đang chạy không bị động tới |
+
+Cài mục đăng nhập và tắt dịch vụ `autorandr` toàn hệ thống (cần sudo, hãy đọc script trước):
 
 ```sh
-dex --autostart --environment i3 --dry-run
+./tools/install-session.sh
+```
+
+Dùng chung có chủ ý: kernel, D-Bus, NetworkManager, PipeWire, keyring, dconf (`gsettings`), `~/.config`
+và hồ sơ trình duyệt. Chương trình được khởi động qua D-Bus/systemd không nhận biến môi trường của i3.
+
+Kiểm tra (chạy một lần trong i3, một lần trong GNOME):
+
+```sh
+./check.sh --runtime
 ```
 
 `exec_always` chạy khi khởi động và khi *restart* i3 (`Super + Shift + r`), không chạy khi *reload*.
@@ -94,7 +109,8 @@ copyq config maxitems 100
 Sao lưu config cũ trước, rồi chép vào thư mục home:
 
 ```sh
-cp -a --backup=numbered .config .xsessionrc ~/
+cp -a --backup=numbered .config .local ~/
+./tools/install-session.sh
 ```
 
 Thông báo tự đóng sau 10 giây, kể cả thông báo "không bao giờ hết hạn":

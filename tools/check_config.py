@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Checks used by check.sh: Python imports, and programs that would start twice.
+"""Checks used by check.sh: Python imports, i3 variables, autostart and i3/GNOME isolation.
 
 Run from the repository root.
 """
@@ -7,13 +7,10 @@ import ast
 import glob
 import os
 import re
-import shutil
 import subprocess
 import sys
 
 REPO = os.getcwd()
-# replaced by the bar's volume item; must stay hidden from dex
-MUST_NOT_START = {"pasystray"}
 
 
 def check_imports():
@@ -64,42 +61,56 @@ def explicit_programs():
     return found
 
 
+# system autostart entries of i3 tools that GNOME would otherwise run: each needs a user
+# override that keeps the command and limits it to i3
+I3_ONLY_ENTRIES = ("picom", "autorandr")
+# files that act on every desktop, so the i3 setup must not ship them
+SHARED_FILES = (".xsessionrc", ".xprofile", ".profile", ".config/gtk-3.0/settings.ini",
+                ".config/gtk-4.0/settings.ini")
+
+
 def check_autostart():
     ok = True
-    explicit = explicit_programs()
     starts = {}
-    for name, _always, command in explicit:
+    for name, _always, command in explicit_programs():
         starts.setdefault(name, []).append(command)
+    if "dex" in starts:
+        print("FAIL  autostart runs dex: it starts every system autostart entry, including GNOME/Ubuntu ones")
+        ok = False
     for name, commands in starts.items():
         # xset / helper scripts legitimately appear several times with different arguments
         if len(commands) != len(set(commands)):
             print(f"FAIL  autostart repeats the same command: {name}")
             ok = False
-
-    if not shutil.which("dex"):
-        print("warn  dex not installed: cannot check what it starts")
-        return ok
-    # read the repository's autostart overrides, plus the system entries in /etc/xdg
-    env = dict(os.environ, HOME=REPO, XDG_CONFIG_HOME=os.path.join(REPO, ".config"))
-    result = subprocess.run(["dex", "--autostart", "--environment", "i3", "--dry-run"],
-                            capture_output=True, text=True, env=env)
-    if result.returncode != 0:
-        print("FAIL  dex dry run failed:", result.stderr.strip()[:200])
-        return False
-    by_dex = set()
-    for line in (result.stdout + result.stderr).splitlines():
-        if line.startswith("Executing command: "):
-            by_dex.add(program(line[len("Executing command: "):]))
-    twice = sorted(by_dex & set(starts))
-    if twice:
-        print(f"FAIL  started both by dex and by an exec line: {', '.join(twice)}")
-        ok = False
-    unwanted = sorted(by_dex & MUST_NOT_START)
-    if unwanted:
-        print(f"FAIL  dex would start: {', '.join(unwanted)} (should be hidden in .config/autostart)")
-        ok = False
     if ok:
-        print(f"ok    autostart: nothing starts twice (dex starts {len(by_dex)}, autostart has {len(explicit)} lines)")
+        print(f"ok    autostart: explicit list only, nothing repeated ({len(starts)} programs)")
+    return ok
+
+
+def check_isolation():
+    ok = True
+    for name in I3_ONLY_ENTRIES:
+        path = f".config/autostart/{name}.desktop"
+        try:
+            with open(path, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        except OSError:
+            print(f"FAIL  {path} is missing: GNOME would start {name}")
+            ok = False
+            continue
+        if "OnlyShowIn=i3;" not in lines or not any(line.startswith("Exec=") for line in lines):
+            print(f"FAIL  {path} needs 'OnlyShowIn=i3;' and must keep its Exec line")
+            ok = False
+    for path in sorted(glob.glob(".config/autostart/*.desktop")):
+        if os.path.basename(path)[:-len(".desktop")] not in I3_ONLY_ENTRIES:
+            print(f"FAIL  {path}: an override here changes other desktops too")
+            ok = False
+    for path in SHARED_FILES:
+        if os.path.exists(path):
+            print(f"FAIL  {path} also affects GNOME")
+            ok = False
+    if ok:
+        print("ok    isolation: no shared files, i3 tools are kept out of GNOME")
     return ok
 
 
@@ -147,5 +158,5 @@ def check_variables():
 
 
 if __name__ == "__main__":
-    results = [check_variables(), check_imports(), check_autostart()]
+    results = [check_variables(), check_imports(), check_autostart(), check_isolation()]
     sys.exit(0 if all(results) else 1)
