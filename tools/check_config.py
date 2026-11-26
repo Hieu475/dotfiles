@@ -103,6 +103,49 @@ def check_autostart():
     return ok
 
 
+# shell variables that may legitimately appear inside exec commands
+SHELL_VARIABLES = {"HOME", "USER", "PATH", "DISPLAY", "XDG_RUNTIME_DIR"}
+
+
+def check_variables():
+    """Every i3 $variable must be visible where it is used.
+
+    A variable is visible if it was set earlier in the same file, or in the main config
+    before the include. One set inside an included file is NOT visible in the other
+    included files; i3 then runs the literal text (for example 'workspace number $ws1')
+    and 'i3 -C' does not report it.
+    """
+    problems = []
+
+    def scan(path, inherited):
+        visible = set(inherited)
+        with open(path, encoding="utf-8") as f:
+            for number, line in enumerate(f, 1):
+                text = line.strip()
+                if not text or text.startswith("#"):
+                    continue
+                definition = re.match(r"set\s+\$(\w+)\s", text)
+                if definition:
+                    visible.add(definition.group(1))
+                    continue
+                include = re.match(r"include\s+~/(\S+)", text)
+                if include:
+                    scan(include.group(1), visible)
+                    continue
+                for name in re.findall(r"\$([A-Za-z_]\w*)", text):
+                    if name not in visible and name not in SHELL_VARIABLES:
+                        problems.append(f"{path}:{number}: ${name} is not defined here")
+
+    scan(".config/i3/config", set())
+    if problems:
+        print(f"FAIL  i3 variables not visible where used ({len(problems)}):")
+        for problem in problems[:6]:
+            print("        " + problem)
+        return False
+    print("ok    i3 variables are visible where they are used")
+    return True
+
+
 if __name__ == "__main__":
-    results = [check_imports(), check_autostart()]
+    results = [check_variables(), check_imports(), check_autostart()]
     sys.exit(0 if all(results) else 1)
