@@ -47,6 +47,16 @@ def main():
     if len(leaves) < 2:
         return
 
+    # i3 ignores 'focus parent' during fullscreen, which left windows out: leave fullscreen first
+    fullscreen = [c for c in leaves if c.fullscreen_mode]
+    if fullscreen:
+        for leaf in fullscreen:
+            i3.command(f"[con_id={leaf.id}] fullscreen disable")
+        tree = i3.get_tree()
+        focused = tree.find_by_id(focused.id)
+        ws = focused.workspace()
+        leaves = [c for c in ws.leaves() if c.window and c.floating not in ("auto_on", "user_on")]
+
     # Already one row of tabs? (all windows share one tabbed parent)
     parent = focused.parent
     already_tabs = (

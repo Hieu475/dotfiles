@@ -26,7 +26,7 @@ def order(windows, history, focused):
     return sorted(windows, key=lambda w: (w.id == focused, rank.get(w.id, len(rank))))
 
 
-def row(win):
+def row(win, pictures=True):
     ws = win.workspace()
     where = "hidden" if ws is None or ws.name == "__i3_scratch" else ws.name
     app = (win.window_class or "?").split(".")[-1].split("-")[0].capitalize()
@@ -36,7 +36,8 @@ def row(win):
         title = title[:17] + "…" + title[-20:]
     shot = os.path.join(SHOTS, f"{win.id}.png")
     cls = (win.window_class or "").lower()
-    icon = shot if os.path.exists(shot) else ICONS.get(cls, cls)
+    use_shot = pictures and os.path.exists(shot)
+    icon = shot if use_shot else ICONS.get(cls, cls)
     text = f"<b>{html.escape(where)}</b> · {html.escape(app)}\n{html.escape(title)}"
     return f"{text}\0icon\x1f{icon}"
 
@@ -46,7 +47,9 @@ def main():
                       stdout=subprocess.DEVNULL).returncode == 0:
         return
     # fresh pictures of what is on screen right now, before rofi covers it
-    subprocess.run([os.path.join(HERE, "window-shots.py"), "--once"], timeout=5)
+    pictures = not os.path.exists(os.path.expanduser("~/.config/i3/no-window-pictures"))
+    if pictures:
+        subprocess.run([os.path.join(HERE, "window-shots.py"), "--once"], timeout=5)
 
     i3 = i3ipc.Connection()
     tree = i3.get_tree()
@@ -62,7 +65,7 @@ def main():
     windows = order(windows, history, focused.id if focused else None)
 
     # '|' separates the entries because each one has two lines of text
-    entries = "|".join(row(w).replace("|", "¦") for w in windows)
+    entries = "|".join(row(w, pictures).replace("|", "¦") for w in windows)
     result = subprocess.run(
         ["rofi", "-dmenu", "-i", "-no-custom", "-markup-rows", "-show-icons", "-sep", "|",
          "-eh", "2", "-format", "i", "-p", "windows",

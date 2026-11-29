@@ -95,6 +95,20 @@ Kiểm tra (chạy một lần trong i3, một lần trong GNOME):
 Cửa sổ mới tự chia theo hình dạng cửa sổ đang chọn. `Super + v` / `Super + Ctrl + h` ép hướng chia,
 nhưng autotiling có thể đổi lại ở lần chuyển focus sau. Muốn bố cục cố định thì dùng tab (`Super + t`).
 
+## Xem tổng quan cửa sổ và vuốt 3 ngón
+
+`Super + Shift + Tab` hoặc vuốt 3 ngón lên mở lưới cửa sổ. Ảnh được chụp khi có thay đổi
+(không chụp định kỳ) và khi mở lưới, nên ảnh của cửa sổ đang ẩn có thể cũ.
+Tắt ảnh (lưới chỉ còn icon, daemon chụp ảnh tự thoát): `touch ~/.config/i3/no-window-pictures`
+rồi bấm `Super + Shift + r`.
+
+Vuốt 3 ngón cần quyền đọc `/dev/input`. Quyền này cho mọi chương trình chạy dưới user của bạn
+đọc được cả phím gõ. Cấp quyền rồi đăng nhập lại:
+
+```sh
+sudo usermod -aG input "$USER"
+```
+
 ## CopyQ
 
 Giới hạn lịch sử clipboard (chạy khi CopyQ đang mở; các mục vượt quá giới hạn sẽ bị xóa):

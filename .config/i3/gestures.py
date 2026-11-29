@@ -3,13 +3,17 @@
 
 left -> next workspace, right -> previous workspace (on the focused screen),
 up   -> list of open windows.
-Needs libinput-tools (apt) and membership of the 'input' group. Started from autostart.
+Needs libinput-tools (apt) and read access to /dev/input (the 'input' group).
+Started from autostart. Problems are shown as a notification.
 """
+import glob
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import time
 
 FINGERS = 3
 THRESHOLD = 60  # how far the fingers must travel; raise it if swipes trigger too easily
@@ -52,17 +56,55 @@ def swipes(lines):
                 yield found
 
 
-def main():
+RESTARTS = 3        # give up after this many quick failures in a row
+HEALTHY = 60        # a reader that ran this many seconds resets the count
+
+
+def problem():
+    """why gestures cannot work, or None"""
     if not shutil.which("libinput"):
-        sys.exit("gestures: 'libinput' not found (sudo apt install libinput-tools)")
-    # stdbuf: without it the events arrive in large delayed blocks
-    reader = subprocess.Popen(["stdbuf", "-oL", "libinput", "debug-events"],
-                              stdout=subprocess.PIPE, text=True)
-    for found in swipes(reader.stdout):
-        if found in ACTIONS:
-            subprocess.Popen(ACTIONS[found], stdout=subprocess.DEVNULL)
-            # reap finished actions
-            subprocess._cleanup()
+        return "'libinput' not found: sudo apt install libinput-tools"
+    events = glob.glob("/dev/input/event*")
+    if not any(os.access(path, os.R_OK) for path in events):
+        return ("no permission to read /dev/input: sudo usermod -aG input $USER, "
+                "then log in again")
+    return None
+
+
+def fail(message):
+    print(f"gestures: {message}", file=sys.stderr)
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "Touchpad gestures are off", message], check=False)
+    sys.exit(1)
+
+
+def main():
+    reason = problem()
+    if reason:
+        fail(reason)
+    reader = None
+
+    def stop(_signum, _frame):
+        if reader:
+            reader.terminate()
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, stop)
+    failures = 0
+    while failures < RESTARTS:
+        started = time.monotonic()
+        # stdbuf: without it the events arrive in large delayed blocks
+        reader = subprocess.Popen(["stdbuf", "-oL", "libinput", "debug-events"],
+                                  stdout=subprocess.PIPE, text=True)
+        for found in swipes(reader.stdout):
+            if found in ACTIONS:
+                subprocess.Popen(ACTIONS[found], stdout=subprocess.DEVNULL)
+                # reap finished actions
+                subprocess._cleanup()
+        reader.wait()
+        failures = 1 if time.monotonic() - started > HEALTHY else failures + 1
+        time.sleep(5)
+    fail("'libinput debug-events' keeps stopping")
 
 
 if __name__ == "__main__":

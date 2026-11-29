@@ -3,29 +3,60 @@
 
 i3 does not draw hidden workspaces or covered tabs, so a window can only be captured while
 it is on screen. This daemon captures the visible windows shortly after something changes
-and every few seconds. A hidden window keeps the picture from the last time it was seen.
+(focus, new window, move, title, workspace); there is no timer. The overview also captures
+what is visible when it opens. A hidden window keeps the picture from the last capture.
+
+To turn pictures off (the overview then shows icons only, and this daemon exits):
+  touch ~/.config/i3/no-window-pictures      then Super+Shift+r
 
 Pictures live in $XDG_RUNTIME_DIR/i3-window-shots (memory, readable by you only).
 Nothing is captured while the screen is locked or rofi is open.
 Needs python3-i3ipc and python3-pil. Started from autostart.
   window-shots.py --once    capture what is visible now, then exit
 """
+import ctypes
 import os
+import shutil
 import subprocess
 import sys
 import threading
+import time
 
 import i3ipc
 from PIL import ImageGrab
 
 DIR = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "i3-window-shots")
 SIZE = (640, 400)
-DELAY = 0.6     # let the new screen content be drawn first
-EVERY = 8.0     # refresh visible windows this often
+DELAY = 0.6     # capture once events have been quiet this long (the screen is drawn by then)
+MAXWAIT = 3.0   # but never wait longer than this: a title that keeps changing must not block
+MIN_GAP = 5.0   # at most one capture in this many seconds
+OFF_FILE = os.path.expanduser("~/.config/i3/no-window-pictures")
 
 
 def path(con_id):
     return os.path.join(DIR, f"{con_id}.png")
+
+
+def enabled():
+    return not os.path.exists(OFF_FILE)
+
+
+def wait_until_quiet(changed, delay=DELAY, maxwait=MAXWAIT):
+    """return once no event arrived for 'delay' seconds, or after 'maxwait' seconds"""
+    deadline = time.monotonic() + maxwait
+    while True:
+        changed.clear()
+        left = deadline - time.monotonic()
+        if left <= 0 or not changed.wait(min(delay, left)):
+            return
+
+
+def release_memory():
+    """give the memory of the full-screen grab back to the system"""
+    try:
+        ctypes.CDLL(None).malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
 
 
 def overlaps(a, b):
@@ -90,6 +121,9 @@ def capture(i3):
 
 
 def main():
+    if not enabled():
+        shutil.rmtree(DIR, ignore_errors=True)
+        return
     if "--once" in sys.argv:
         capture(i3ipc.Connection())
         return
@@ -100,16 +134,15 @@ def main():
 
     def worker():
         while True:
-            if changed.wait(EVERY):
-                # wait until events stop arriving
-                while True:
-                    changed.clear()
-                    if not changed.wait(DELAY):
-                        break
+            changed.wait()
+            wait_until_quiet(changed)
             try:
                 capture(queries)
             except Exception as error:  # a window closing mid-capture must not stop the daemon
                 print(f"window-shots: {error}", file=sys.stderr)
+            release_memory()
+            # events during this pause are kept and cause one more capture
+            time.sleep(MIN_GAP)
 
     def on_event(_i3, _event):
         changed.set()

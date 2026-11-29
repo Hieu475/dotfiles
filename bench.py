@@ -25,8 +25,8 @@ import time
 
 NAMES = ("i3", "i3bar", "i3blocks", "Xorg", "picom", "ibus-daemon", "ibus-engine-bam", "ibus-x11",
          "ibus-ui-gtk3", "ibus-extension-", "copyq", "nm-applet", "pasystray", "xfce4-power-man",
-         "xfce4-notifyd", "xss-lock", "polkit-gnome-au")
-SCRIPTS = ("autotiling.py",)
+         "xfce4-notifyd", "xss-lock", "polkit-gnome-au", "polybar", "xfconfd", "libinput-debug-")
+SCRIPTS = ("autotiling.py", "gestures.py", "window-shots.py")
 TICKS = os.sysconf("SC_CLK_TCK")
 CORES = os.cpu_count() or 1
 
@@ -44,7 +44,7 @@ def desktop_processes():
             if comm.startswith("python"):
                 args = read(f"/proc/{pid}/cmdline").split("\0")
                 comm = next((s for s in SCRIPTS if any(a.endswith(s) for a in args[1:2])), None)
-            elif comm not in NAMES:
+            elif comm not in NAMES + SCRIPTS:
                 comm = None
             if comm:
                 found[int(pid)] = comm

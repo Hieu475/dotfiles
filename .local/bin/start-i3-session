@@ -10,9 +10,12 @@ export GTK_THEME=Yaru-prussiangreen-dark
 I3_SESSION_ID="i3-$$-$(date +%s)"
 export I3_SESSION_ID
 
+# XFCE helpers already running now are not ours: the cleanup must leave them alone
+dbus_before=$( { pgrep -u "$(id -u)" -x xfce4-notifyd; pgrep -u "$(id -u)" -x xfconfd; } | tr '\n' ' ')
+
 /usr/bin/i3
 status=$?
 
 # stop the i3 helpers that would otherwise survive into the next (GNOME) login
-"$HOME/.config/i3/session-cleanup.sh" "$I3_SESSION_ID"
+"$HOME/.config/i3/session-cleanup.sh" "$I3_SESSION_ID" "$dbus_before"
 exit "$status"

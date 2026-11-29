@@ -9,13 +9,14 @@ import os
 import sys
 
 # name as in /proc/<pid>/comm (15 characters at most), or a script name
-EXPECTED = ("i3", "i3blocks", "picom", "nm-applet", "xfce4-power-man", "ibus-daemon", "xss-lock",
-            "polkit-gnome-au", "copyq", "autotiling.py")
+EXPECTED = ("i3", "picom", "nm-applet", "xfce4-power-man", "ibus-daemon", "xss-lock",
+            "polkit-gnome-au", "copyq", "autotiling.py", "gestures.py")
+PICTURES_OFF = os.path.expanduser("~/.config/i3/no-window-pictures")
 UNWANTED = ("pasystray", "dunst")
 # the GNOME desktop itself: must not run inside i3
 GNOME_DESKTOP = ("gnome-shell", "gnome-session-b", "mutter-x11-fram")
 # i3 tools: must not run inside GNOME
-I3_ONLY = ("i3", "i3bar", "i3blocks", "autotiling.py", "picom", "nm-applet", "xfce4-power-man",
+I3_ONLY = ("i3", "i3bar", "i3blocks", "autotiling.py", "gestures.py", "window-shots.py", "polybar", "picom", "nm-applet", "xfce4-power-man",
            "xfce4-notifyd", "xss-lock", "copyq", "i3lock", "pasystray", "dunst")
 
 
@@ -53,7 +54,18 @@ def main():
 
     if "i3" in instances:
         print("session: i3")
-        for name in EXPECTED:
+        expected = EXPECTED
+        if not os.path.exists(PICTURES_OFF):
+            expected += ("window-shots.py",)
+        # polybar runs once per monitor; i3blocks is only the fallback bar
+        bars = len(instances.get("polybar", []))
+        if bars:
+            print(f"ok    polybar: {bars} running (one per monitor)")
+        elif "i3blocks" in instances:
+            print("warn  polybar: not running, the fallback bar (i3blocks) is in use")
+        else:
+            print("warn  no top bar process is running")
+        for name in expected:
             pids = instances.get(name, [])
             if len(pids) > 1:
                 print(f"FAIL  {name}: {len(pids)} instances (pids {', '.join(map(str, sorted(pids)))})")

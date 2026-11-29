@@ -3,6 +3,10 @@
 # It never touches the session you are using. Needs: i3, xvfb, xterm, python3-i3ipc.
 cd "$(dirname "$0")/.." || exit 1
 repo=$(pwd)
+
+# tests that need no X server
+/usr/bin/python3 -B "$repo/tests/test_helpers.py" || exit 1
+sh "$repo/tests/test_session_cleanup.sh" || exit 1
 tmp=$(mktemp -d) || exit 1
 xpid=""
 i3pid=""
@@ -43,4 +47,4 @@ case "$sock" in
     *) echo "test i3 did not start (socket: '$sock')"; cat "$tmp/i3.log"; exit 1 ;;
 esac
 
-I3SOCK="$sock" REPO="$repo" /usr/bin/python3 "$repo/tests/test_autotiling.py"
+I3SOCK="$sock" REPO="$repo" /usr/bin/python3 -B "$repo/tests/test_autotiling.py"

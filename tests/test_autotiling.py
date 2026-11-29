@@ -147,10 +147,74 @@ def test_split_targets_the_inspected_window():
           sent == ["[con_id=4242] split v"], sent)
 
 
+def tab_toggle():
+    subprocess.run(["/usr/bin/python3", f"{REPO}/.config/i3/tab-toggle.py"], timeout=10)
+    settle()
+
+
+def one_row_of_tabs(*titles):
+    parents = [find(t).parent for t in titles]
+    return len({p.id for p in parents}) == 1 and parents[0].layout == "tabbed"
+
+
+def focused_title():
+    return i3.get_tree().find_focused().window_title
+
+
+def floating(title):
+    return find(title).floating in ("auto_on", "user_on")
+
+
+def test_tab_toggle():
+    reset()
+    spawn("a")
+    tab_toggle()
+    check("tab-toggle leaves a single window alone", find("a").parent.layout != "tabbed", layout())
+    spawn("b")
+    spawn("c")  # nested split: c below b
+    focus("b")
+    workspace = find("b").workspace().name
+    tab_toggle()
+    check("nested splits become one row of tabs", one_row_of_tabs("a", "b", "c"), layout())
+    check("the focused window and workspace stay the same",
+          focused_title() == "b" and find("b").workspace().name == workspace, layout())
+    tab_toggle()
+    check("pressing again goes back to tiles",
+          all(find(t).parent.layout != "tabbed" for t in "abc"), layout())
+
+
+def test_tab_toggle_floating_and_two_tab_groups():
+    reset()
+    spawn("a")
+    spawn("b")
+    run("layout tabbed")
+    focus("a")
+    run("split h")
+    spawn("c")
+    run("layout tabbed")  # a second tabbed container inside the first
+    spawn("dialog", "floatme")
+    focus("a")
+    tab_toggle()
+    check("several tab groups are merged into one", one_row_of_tabs("a", "b", "c"), layout())
+    check("a floating window stays floating", floating("dialog"), layout())
+
+
+def test_tab_toggle_fullscreen():
+    reset()
+    spawn("a")
+    spawn("b")
+    run("fullscreen enable")
+    tab_toggle()
+    check("with a fullscreen window all windows still end up in one row of tabs",
+          one_row_of_tabs("a", "b"), layout())
+
+
 def main():
     start_daemon()
     try:
-        for test in (test_tiling, test_focus_history, test_split_targets_the_inspected_window):
+        for test in (test_tiling, test_focus_history, test_split_targets_the_inspected_window,
+                     test_tab_toggle, test_tab_toggle_floating_and_two_tab_groups,
+                     test_tab_toggle_fullscreen):
             print(f"-- {test.__name__}", flush=True)
             try:
                 test()
