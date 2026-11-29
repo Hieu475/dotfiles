@@ -6,6 +6,14 @@ configuration {
     drun-display-format: "{name}";
     display-drun: "›";
     font: "Inter Medium 9";
+    /* one click opens the clicked entry (rofi's default needs a double click). No hover-select:
+       with it, typing a name + Enter opens whatever the resting pointer is over. */
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary,Super+MousePrimary";
+    /* Super is often still held after Super+d: keys and clicks must work then too */
+    kb-accept-entry: "Control+j,Control+m,Return,KP_Enter,Super+Return,Super+KP_Enter";
+    kb-row-up: "Up,Control+p,Super+Up";
+    kb-row-down: "Down,Control+n,Super+Down";
 }
 
 * {

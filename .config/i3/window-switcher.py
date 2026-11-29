@@ -71,7 +71,7 @@ def main():
          "-eh", "2", "-format", "i", "-p", "windows",
          "-theme", os.path.expanduser("~/.config/rofi/overview.rasi"),
          "-kb-move-char-back", "Control+b", "-kb-move-char-forward", "Control+f",
-         "-kb-row-left", "Left", "-kb-row-right", "Right"],
+         "-kb-row-left", "Left,Super+Left", "-kb-row-right", "Right,Super+Right"],
         input=entries, capture_output=True, text=True)
     if result.returncode == 0 and result.stdout.strip().isdigit():
         i3.command(f"[con_id={windows[int(result.stdout)].id}] focus")
