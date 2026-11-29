@@ -87,6 +87,17 @@ check("wifi menu: one entry per name, current first, escaped ':' kept, hidden na
 hide = load("bar-autohide")
 got = [hide.wanted(0, False), hide.wanted(64, False), hide.wanted(0, True)]
 check("bar: shown exactly while Super is held (or in resize mode)", got == [False, True, True], got)
+both = {"eDP-1", "HDMI-1-0"}
+got = [hide.missing_bars(both, both, both),
+       hide.missing_bars(both, {"eDP-1"}, both),          # one bar crashed
+       hide.missing_bars(both, {"eDP-1"}, {"eDP-1"}),     # that screen was unplugged
+       hide.missing_bars(both, set(), None),              # i3 cannot be asked
+       hide.missing_bars(set(), set(), both)]             # no bar ever appeared
+check("bar: a crash is told apart from an unplugged screen",
+      got == [set(), {"HDMI-1-0"}, set(), both, {"any screen"}], got)
+got = [hide.rescan_every(None), hide.rescan_every(0.5), hide.rescan_every(5.0)]
+check("bar: a missing bar is searched for quickly only at first",
+      got == [hide.RESCAN, hide.FAST, hide.SLOW], got)
 
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

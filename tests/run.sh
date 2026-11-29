@@ -7,6 +7,8 @@ repo=$(pwd)
 # tests that need no X server
 /usr/bin/python3 -B "$repo/tests/test_helpers.py" || exit 1
 sh "$repo/tests/test_session_cleanup.sh" || exit 1
+# the top bar: starts its own X server and i3 (skipped without polybar, except in CI)
+/usr/bin/python3 -B "$repo/tests/test_bar.py" || exit 1
 tmp=$(mktemp -d) || exit 1
 xpid=""
 i3pid=""

@@ -39,7 +39,7 @@ Ngoài ra cần: Ghostty, Brave, font **JetBrainsMono Nerd Font**.
 ```sh
 ./check.sh              # tĩnh: cú pháp, script được gọi, import Python, chương trình chạy trùng (hỏi dex)
 ./check.sh --runtime    # thêm: daemon chạy trùng / thiếu trong phiên i3 đang mở
-./tests/run.sh          # thử quản lý cửa sổ với cửa sổ thật, trong X ảo riêng (cần xvfb, xterm)
+./tests/run.sh          # thử quản lý cửa sổ và thanh bar thật, trong X ảo riêng (cần xvfb, xterm, polybar)
 ```
 
 `tests/run.sh` không đụng tới phiên đang dùng. Không kiểm tra được: phím bấm thật, lệnh viết sau `bindsym`,

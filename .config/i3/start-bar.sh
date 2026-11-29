@@ -8,6 +8,10 @@ flock 9
 
 command -v polybar >/dev/null 2>&1 || exit 0
 
+# the auto-hide daemon goes first, so that it does not take this restart for a crash
+hider=$("$HOME/.config/i3/own-pids.sh" -f '^/usr/bin/python3 [^ ]*/\.config/i3/bar-autohide\.py$')
+# shellcheck disable=SC2086
+[ -n "$hider" ] && kill $hider 2>/dev/null
 own_bars() { "$HOME/.config/i3/own-pids.sh" -x polybar; }
 old=$(own_bars)
 # shellcheck disable=SC2086
@@ -23,9 +27,6 @@ for supply in /sys/class/power_supply/*; do
 done
 export POLY_BATTERY POLY_ADAPTER
 
-hider=$("$HOME/.config/i3/own-pids.sh" -f '^/usr/bin/python3 [^ ]*/\.config/i3/bar-autohide\.py$')
-# shellcheck disable=SC2086
-[ -n "$hider" ] && kill $hider 2>/dev/null
 if [ -e "$HOME/.config/i3/bar-pinned" ]; then BAR_OVERLAY=false; else BAR_OVERLAY=true; fi
 export BAR_OVERLAY
 
@@ -53,6 +54,10 @@ if [ "$ok" = 1 ]; then
         /usr/bin/python3 "$HOME/.config/i3/bar-autohide.py" >>"$log" 2>&1 9>&- &
     fi
 else
+    # a bar that did start would lie over the windows with nothing to hide it
+    left=$(own_bars)
+    # shellcheck disable=SC2086
+    [ -n "$left" ] && kill $left 2>/dev/null
     i3-msg 'bar mode dock' >/dev/null
     notify-send "Top bar" "polybar did not start, see $log"
 fi
