@@ -61,10 +61,13 @@ Super + Shift + x           Lock screen
 Super + n                   Toggle Do Not Disturb (notifications)
 
 === TOP BAR ===
-Menu icon (left)            Click: power menu | Right-click: app launcher
-Bell                        Click: toggle Do Not Disturb
+Ubuntu icon (left)          Click: power menu | Right-click: app launcher
+App name                    Click: window menu (close, fullscreen, float, tabs, minimize)
+Magnifier                   Click: app launcher
+Control (sliders)           Click: Wi-Fi, Bluetooth, Do Not Disturb, typing, sound, screens
 VI / EN                     Click: switch typing Vietnamese <-> English
-Wi-Fi                       Laptop: tray icon, click for networks | External: click settings, right-click on/off
+Moon                        Shown while Do Not Disturb is on | Click: turn it off
+Wi-Fi                       Click: choose a network | Right-click: Wi-Fi on/off
 Volume                      Click: mute | Right-click: mixer | Scroll: change volume
 Date / Time                 Click: calendar
 

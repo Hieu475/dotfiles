@@ -17,7 +17,7 @@ Cấu hình i3 tối giản: tự chia ô (autotiling), gom tab, thanh bar polyb
 ## Gói cần cài
 
 ```sh
-sudo apt install i3 i3lock i3blocks polybar fonts-inter libinput-tools xss-lock rofi picom python3-i3ipc python3-pil \
+sudo apt install i3 i3lock i3blocks polybar fonts-inter feh libinput-tools xss-lock rofi picom python3-i3ipc python3-pil \
   policykit-1-gnome pavucontrol network-manager network-manager-gnome xfce4-power-manager \
   xfce4-notifyd xfconf qt5ct flameshot copyq thunar ibus-bamboo btop \
   brightnessctl xinput zenity libnotify-bin x11-utils x11-xserver-utils pulseaudio-utils libglib2.0-bin
@@ -102,7 +102,7 @@ nhưng autotiling có thể đổi lại ở lần chuyển focus sau. Muốn b�
 Tắt ảnh (lưới chỉ còn icon, daemon chụp ảnh tự thoát): `touch ~/.config/i3/no-window-pictures`
 rồi bấm `Super + Shift + r`.
 
-Vuốt 3 ngón cần quyền đọc `/dev/input`. Quyền này cho mọi chương trình chạy dưới user của bạn
+Daemon chỉ mở thiết bị touchpad. Vuốt 3 ngón cần quyền đọc `/dev/input`. Quyền này cho mọi chương trình chạy dưới user của bạn
 đọc được cả phím gõ. Cấp quyền rồi đăng nhập lại:
 
 ```sh

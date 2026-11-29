@@ -23,5 +23,6 @@ done
 # shellcheck disable=SC2086
 xrandr $args
 
-# the bar follows the screens
+# the background and the bar follow the screens
+"$HOME/.config/i3/set-wallpaper.sh"
 "$HOME/.config/i3/start-bar.sh" &

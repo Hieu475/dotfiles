@@ -8,6 +8,7 @@ import time
 import types
 
 import i3ipc
+from PIL import Image
 
 REPO = os.environ["REPO"]
 DAEMON = os.environ.get("AUTOTILING", f"{REPO}/.config/i3/autotiling.py")
@@ -209,12 +210,86 @@ def test_tab_toggle_fullscreen():
           one_row_of_tabs("a", "b"), layout())
 
 
+def load_shots():
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("window_shots", f"{REPO}/.config/i3/window-shots.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    # the real check would also see rofi / i3lock of the session the tests are run from
+    module.blocked = lambda: False
+    return module
+
+
+def shown(shots):
+    return sorted(w.window_title for w in shots.visible_windows(i3))
+
+
+def spawn_colour(title, colour, window_class="XTerm"):
+    windows[title] = subprocess.Popen(["xterm", "-class", window_class, "-T", title, "-bg", colour,
+                                       "-fg", colour, "-cr", colour, "-e", "sleep", "600"])
+    if not wait_for(lambda: find(title) is not None, 10):
+        raise RuntimeError(f"window {title} did not appear")
+    settle(0.9)
+
+
+def main_colour(shots, title):
+    """the colour in the middle of the saved picture of a window, or None"""
+    try:
+        with Image.open(shots.path(find(title).id)) as picture:
+            return picture.convert("RGB").getpixel((picture.width // 2, picture.height // 2))
+    except OSError:
+        return None
+
+
+def test_window_pictures():
+    shots = load_shots()
+    reset()
+    spawn_colour("red", "#ff0000")
+    spawn_colour("blue", "#0000ff")
+    shots.capture(i3)
+    colours = (main_colour(shots, "red"), main_colour(shots, "blue"))
+    check("each picture shows its own window", colours == ((255, 0, 0), (0, 0, 255)), colours)
+
+    first = find("red").workspace().name
+    run(f"workspace {first}-other")
+    spawn_colour("green", "#00ff00")
+    shots.capture(i3)
+    check("a hidden workspace is not captured and keeps its picture",
+          shown(shots) == ["green"] and main_colour(shots, "red") == (255, 0, 0), shown(shots))
+    close("green")
+    run(f"workspace {first}")
+
+    focus("blue")
+    tab_toggle()
+    check("in tabs only the front tab is captured",
+          one_row_of_tabs("red", "blue") and shown(shots) == ["blue"], (layout(), shown(shots)))
+    tab_toggle()
+    run("fullscreen enable")
+    check("with a fullscreen window only that one is captured", shown(shots) == ["blue"], shown(shots))
+    run("fullscreen disable")
+
+    spawn_colour("float", "#ffffff", "floatme")
+    run(f"[con_id={find('float').id}] resize set 1200 600, move position center")
+    check("tiles covered by a floating window are skipped", shown(shots) == ["float"], shown(shots))
+    close("float")
+
+    # the lock screen appears between the first check and saving
+    for name in os.listdir(shots.DIR):
+        os.remove(os.path.join(shots.DIR, name))
+    answers = iter([False, True])
+    shots.blocked = lambda: next(answers)
+    shots.capture(i3)
+    check("nothing is saved if the screen gets locked during a capture", not os.listdir(shots.DIR),
+          os.listdir(shots.DIR))
+    check("the picture folder is private", os.stat(shots.DIR).st_mode & 0o077 == 0)
+
+
 def main():
     start_daemon()
     try:
         for test in (test_tiling, test_focus_history, test_split_targets_the_inspected_window,
                      test_tab_toggle, test_tab_toggle_floating_and_two_tab_groups,
-                     test_tab_toggle_fullscreen):
+                     test_tab_toggle_fullscreen, test_window_pictures):
             print(f"-- {test.__name__}", flush=True)
             try:
                 test()

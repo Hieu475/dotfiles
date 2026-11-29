@@ -7,9 +7,12 @@ flock 9
 
 command -v polybar >/dev/null 2>&1 || exit 0
 
-pkill -u "$(id -u)" -x polybar
+own_bars() { "$HOME/.config/i3/own-pids.sh" -x polybar; }
+old=$(own_bars)
+# shellcheck disable=SC2086
+[ -n "$old" ] && kill $old 2>/dev/null
 i=0
-while pgrep -u "$(id -u)" -x polybar >/dev/null && [ "$i" -lt 25 ]; do sleep 0.2; i=$((i + 1)); done
+while [ -n "$(own_bars)" ] && [ "$i" -lt 25 ]; do sleep 0.2; i=$((i + 1)); done
 
 for supply in /sys/class/power_supply/*; do
     case $(cat "$supply/type" 2>/dev/null) in

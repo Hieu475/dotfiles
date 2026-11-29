@@ -3,6 +3,7 @@
 
 left -> next workspace, right -> previous workspace (on the focused screen),
 up   -> list of open windows.
+Only touchpads are opened, not keyboards or other devices.
 Needs libinput-tools (apt) and read access to /dev/input (the 'input' group).
 Started from autostart. Problems are shown as a notification.
 """
@@ -60,13 +61,28 @@ RESTARTS = 3        # give up after this many quick failures in a row
 HEALTHY = 60        # a reader that ran this many seconds resets the count
 
 
-def problem():
+def properties(device):
+    """udev properties of a device node"""
+    out = subprocess.run(["udevadm", "info", "--query=property", f"--name={device}"],
+                         capture_output=True, text=True, check=False).stdout
+    return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+
+
+def touchpads(devices=None, query=properties):
+    """the event devices that udev says are touchpads"""
+    if devices is None:
+        devices = sorted(glob.glob("/dev/input/event*"))
+    return [d for d in devices if query(d).get("ID_INPUT_TOUCHPAD") == "1"]
+
+
+def problem(pads):
     """why gestures cannot work, or None"""
     if not shutil.which("libinput"):
         return "'libinput' not found: sudo apt install libinput-tools"
-    events = glob.glob("/dev/input/event*")
-    if not any(os.access(path, os.R_OK) for path in events):
-        return ("no permission to read /dev/input: sudo usermod -aG input $USER, "
+    if not pads:
+        return "no touchpad found"
+    if not all(os.access(path, os.R_OK) for path in pads):
+        return ("no permission to read the touchpad: sudo usermod -aG input $USER, "
                 "then log in again")
     return None
 
@@ -79,7 +95,7 @@ def fail(message):
 
 
 def main():
-    reason = problem()
+    reason = problem(touchpads())
     if reason:
         fail(reason)
     reader = None
@@ -94,7 +110,8 @@ def main():
     while failures < RESTARTS:
         started = time.monotonic()
         # stdbuf: without it the events arrive in large delayed blocks
-        reader = subprocess.Popen(["stdbuf", "-oL", "libinput", "debug-events"],
+        # looked up each time: the device number can change
+        reader = subprocess.Popen(["stdbuf", "-oL", "libinput", "debug-events", "--device", *touchpads()],
                                   stdout=subprocess.PIPE, text=True)
         for found in swipes(reader.stdout):
             if found in ACTIONS:

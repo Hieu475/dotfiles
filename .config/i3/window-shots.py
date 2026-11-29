@@ -109,6 +109,8 @@ def capture(i3):
     if not windows:
         return
     screen = ImageGrab.grab(xdisplay=os.environ.get("DISPLAY"))
+    if blocked():
+        return  # the lock screen or rofi appeared while grabbing: keep the old pictures
     for win in windows:
         r = win.rect
         picture = screen.crop((r.x, r.y, r.x + r.width, r.y + r.height))
@@ -127,6 +129,10 @@ def main():
     if "--once" in sys.argv:
         capture(i3ipc.Connection())
         return
+
+    # pictures are named after i3's window ids, which are only valid for the running i3:
+    # start empty so that an old picture can never be shown for another window
+    shutil.rmtree(DIR, ignore_errors=True)
 
     events = i3ipc.Connection()
     queries = i3ipc.Connection()

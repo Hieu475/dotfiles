@@ -22,8 +22,7 @@ exec --no-startup-id /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agen
 # auto split direction (dwindle-style tiling); restarted on every reload
 exec_always --no-startup-id ~/.config/i3/start-autotiling.sh
 
-# solid black background
-exec_always --no-startup-id xsetroot -solid "#000000"
+# desktop background (set again by monitor-setup.sh after screen changes)
 
 # monitors and touchpad (scripts adapt to whatever is plugged in)
 exec_always --no-startup-id ~/.config/i3/monitor-setup.sh

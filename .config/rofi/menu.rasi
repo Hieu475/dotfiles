@@ -1,0 +1,53 @@
+/* Drop-down menus of the top bar and the power menu: like macOS menus, without a search box. */
+* {
+    font: "Inter Medium 9";
+    background-color: transparent;
+    text-color: #f2f2f4;
+}
+
+window {
+    width: 230px;
+    background-color: #222226e6;
+    border: 1px;
+    border-color: #ffffff2e;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+mainbox {
+    children: [ listview ];
+}
+
+listview {
+    lines: 8;
+    columns: 1;
+    dynamic: true;
+    fixed-height: false;
+    scrollbar: false;
+    spacing: 1px;
+}
+
+element {
+    padding: 3px 10px;
+    border-radius: 5px;
+}
+
+element normal.normal, element alternate.normal {
+    background-color: transparent;
+    text-color: #f2f2f4;
+}
+
+/* macOS accent blue */
+element selected.normal {
+    background-color: #0a64d8;
+    text-color: #ffffff;
+}
+
+element-icon {
+    enabled: false;
+}
+
+element-text {
+    background-color: transparent;
+    text-color: inherit;
+}

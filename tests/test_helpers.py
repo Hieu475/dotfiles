@@ -36,6 +36,11 @@ found = list(gestures.swipes(lines))
 check("gestures: three-finger swipes only; cancelled and tiny ones ignored",
       found == ["left", "right", "up"], found)
 
+fake = {"/dev/input/event3": {"ID_INPUT_KEYBOARD": "1"}, "/dev/input/event7": {"ID_INPUT_TOUCHPAD": "1"},
+        "/dev/input/event9": {"ID_INPUT_MOUSE": "1"}}
+pads = gestures.touchpads(sorted(fake), fake.get)
+check("gestures: only touchpads are opened (no keyboard, no mouse)", pads == ["/dev/input/event7"], pads)
+
 shots = load("window-shots")
 changed, stop = threading.Event(), threading.Event()
 
@@ -59,6 +64,25 @@ time.sleep(0.1)
 started = time.monotonic()
 shots.wait_until_quiet(changed, 0.2, 5)
 check("window pictures: a quiet period ends the wait early", time.monotonic() - started < 1)
+
+title = load("bar-title")
+evil = "x %{A1:touch /tmp/pwned:}click%{A} %%{F#f00}"
+out = title.line("brave-browser", evil)
+allowed = out.replace("%{T3}", "").replace("%{T-}", "").replace("%{F#99ffffff}", "").replace("%{F-}", "")
+check("top bar: a window title cannot inject polybar commands", "%{" not in allowed, out)
+out = title.line("brave-browser", "New Tab - Brave")
+check("top bar: bold app name, without repeating it in the title",
+      out.startswith("%{T3}Brave%{T-}") and "New Tab" in out and "- Brave" not in out, out)
+check("top bar: a title equal to the app name is not shown twice",
+      title.line("com.mitchellh.ghostty", "Ghostty") == "%{T3}Ghostty%{T-}")
+
+spec = importlib.util.spec_from_file_location("wifi_menu", f"{REPO}/.config/polybar/wifi-menu.py")
+wifi = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(wifi)
+listing = "\n".join([" :40:WPA2:home", "*:70:WPA2:home", " :90::cafe\\: free", " :55:WPA2:", " :20:WPA2:far"])
+got = wifi.networks(listing)
+check("wifi menu: one entry per name, current first, escaped ':' kept, hidden names skipped",
+      got == [("home", 70, True, True), ("cafe: free", 90, False, False), ("far", 20, True, False)], got)
 
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

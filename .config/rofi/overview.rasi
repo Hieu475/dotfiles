@@ -5,7 +5,7 @@ window {
     width: 60%;
     padding: 12px;
     border-radius: 12px;
-    background-color: #000000ee;
+    background-color: #1e1e22ee;
 }
 
 inputbar {
@@ -44,5 +44,5 @@ element-icon {
 
 element-text {
     horizontal-align: 0.5;
-    font: "JetBrainsMono Nerd Font 9";
+    font: "Inter Medium 9";
 }

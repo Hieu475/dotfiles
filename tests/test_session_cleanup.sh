@@ -35,4 +35,14 @@ I3_SESSION_ID="other-login" start "$tmp/.config/i3/gestures.py"; other=$last
 run_cleanup "$id"
 check "gestures.py of this login is stopped" "$(state $mine)" stopped
 check "gestures.py of another login survives" "$(state $other)" running
+
+# own-pids.sh: used by the start-*.sh scripts before restarting a helper
+own=$PWD/.config/i3/own-pids.sh
+I3_SESSION_ID="$id" start "$tmp/zz-dbus-helper" 61; mine=$last
+I3_SESSION_ID="other-login" start "$tmp/zz-dbus-helper" 61; other=$last
+DISPLAY=:987 I3_SESSION_ID="$id" start "$tmp/zz-dbus-helper" 61; elsewhere=$last
+found=$(I3_SESSION_ID="$id" sh "$own" -x zz-dbus-helper | tr '\n' ' ')
+check "own-pids.sh lists only this session and display (by name)" "$found" "$mine "
+found=$(I3_SESSION_ID="$id" sh "$own" -f 'zz-dbus-helper 61$' | tr '\n' ' ')
+check "own-pids.sh lists only this session and display (by command line)" "$found" "$mine "
 exit "$fail"

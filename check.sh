@@ -34,7 +34,7 @@ done
 if [ "$bad" -eq 0 ]; then echo "ok    shell syntax"; else fail=1; fi
 
 bad=0
-for f in .config/i3/*.py ./*.py tests/*.py tools/*.py; do
+for f in .config/i3/*.py .config/polybar/*.py ./*.py tests/*.py tools/*.py; do
     if ! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1])' "$f"; then
         echo "FAIL  $f"; bad=1
     fi
@@ -59,7 +59,7 @@ if [ "$bad" -eq 0 ]; then echo "ok    referenced scripts ($(printf '%s\n' "$refs
 /usr/bin/python3 tools/check_config.py || fail=1
 
 missing=""
-for c in i3 i3blocks polybar libinput i3lock xss-lock rofi picom xrandr xset xsetroot xinput xkill pactl nmcli \
+for c in i3 i3blocks polybar feh libinput i3lock xss-lock rofi picom xrandr xset xsetroot xinput xkill pactl nmcli \
          notify-send zenity brightnessctl xfconf-query xfce4-power-manager nm-applet ibus flameshot copyq \
          thunar ghostty btop; do
     command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
