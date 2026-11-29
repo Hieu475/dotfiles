@@ -3,9 +3,11 @@
 cur=$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)
 if [ "$cur" = "true" ]; then
     xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s false
-    notify-send "Thông báo" "Đã bật lại thông báo"
+    notify-send "Notifications" "Notifications are back on"
 else
-    notify-send "Thông báo" "Chế độ Không làm phiền: BẬT"
+    notify-send "Notifications" "Do Not Disturb: ON"
     sleep 2
     xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s true
 fi
+# show the new state on the top bar
+polybar-msg action '#dnd.hook.0' >/dev/null 2>&1 || true

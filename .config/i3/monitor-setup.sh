@@ -22,3 +22,6 @@ done
 
 # shellcheck disable=SC2086
 xrandr $args
+
+# the bar follows the screens
+"$HOME/.config/i3/start-bar.sh" &

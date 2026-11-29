@@ -3,17 +3,17 @@
 ROFI="rofi -dmenu -i -no-custom"
 
 confirm() {
-    answer=$(printf 'Không\nCó\n' | $ROFI -p "$1?" -theme-str 'window { width: 280px; } listview { lines: 2; }')
-    [ "$answer" = "Có" ]
+    answer=$(printf 'No\nYes\n' | $ROFI -p "$1?" -theme-str 'window { width: 280px; } listview { lines: 2; }')
+    [ "$answer" = "Yes" ]
 }
 
-choice=$(printf '%s\n' "Khóa màn hình" "Đăng xuất" "Ngủ" "Khởi động lại" "Tắt máy" \
+choice=$(printf '%s\n' "Lock" "Log out" "Sleep" "Reboot" "Shut down" \
     | $ROFI -p "power" -theme-str 'window { width: 320px; } listview { lines: 5; }')
 
 case "$choice" in
-    "Khóa màn hình") "$HOME/.config/i3/lock.sh" ;;
-    "Đăng xuất")     confirm "Đăng xuất" && i3-msg exit ;;
-    "Ngủ")           systemctl suspend ;;
-    "Khởi động lại") confirm "Khởi động lại" && systemctl reboot ;;
-    "Tắt máy")       confirm "Tắt máy" && systemctl poweroff ;;
+    "Lock")      "$HOME/.config/i3/lock.sh" ;;
+    "Log out")   confirm "Log out" && i3-msg exit ;;
+    "Sleep")     systemctl suspend ;;
+    "Reboot")    confirm "Reboot" && systemctl reboot ;;
+    "Shut down") confirm "Shut down" && systemctl poweroff ;;
 esac

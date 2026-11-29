@@ -1,13 +1,14 @@
 # dotfiles: i3 trên Ubuntu 24.04
 
-Cấu hình i3 tối giản: tự chia ô (autotiling), gom tab, thanh bar i3blocks bấm được, hai màn hình, gõ tiếng Việt (ibus Bamboo).
+Cấu hình i3 tối giản: tự chia ô (autotiling), gom tab, thanh bar polybar kiểu macOS, vuốt 3 ngón, hai màn hình, gõ tiếng Việt (ibus Bamboo).
 
 ## Thành phần
 
 | Thư mục | Nội dung |
 |---|---|
 | `.config/i3/` | Config i3 tách file (`workspaces`, `appearance`, `rules`, `keybindings`, `autostart`) và các script |
-| `.config/i3blocks/` | Thanh bar: mỗi mục là một script, bấm / bấm phải / lăn chuột |
+| `.config/polybar/` | Thanh bar chính kiểu macOS |
+| `.config/i3blocks/` | Thanh bar dự phòng khi polybar không chạy: mỗi mục là một script, bấm / bấm phải / lăn chuột |
 | `.config/rofi`, `picom`, `qt5ct` | Launcher, compositor, giao diện tối cho Qt |
 | `.config/xfce4/.../xfce4-power-manager.xml` | Quản lý pin và nguồn (không hiện icon khay, bar đã có mục pin) |
 | `.config/autostart/` | Giữ `picom` không chạy trong GNOME |
@@ -16,7 +17,7 @@ Cấu hình i3 tối giản: tự chia ô (autotiling), gom tab, thanh bar i3blo
 ## Gói cần cài
 
 ```sh
-sudo apt install i3 i3lock i3blocks xss-lock rofi picom python3-i3ipc \
+sudo apt install i3 i3lock i3blocks polybar fonts-inter libinput-tools xss-lock rofi picom python3-i3ipc python3-pil \
   policykit-1-gnome pavucontrol network-manager network-manager-gnome xfce4-power-manager \
   xfce4-notifyd xfconf qt5ct flameshot copyq thunar ibus-bamboo btop \
   brightnessctl xinput zenity libnotify-bin x11-utils x11-xserver-utils pulseaudio-utils libglib2.0-bin

@@ -26,3 +26,5 @@ ibus engine Bamboo
 # in case the daemon changed the layout while it was starting
 sleep 1
 setxkbmap us
+# show the current language on the top bar
+polybar-msg action '#ime.hook.0' >/dev/null 2>&1 || true

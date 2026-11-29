@@ -8,7 +8,7 @@ id=$1
 [ -n "$id" ] || exit 0
 
 # process names as in /proc/<pid>/comm (at most 15 characters)
-HELPERS="i3blocks picom copyq nm-applet xfce4-power-man ibus-daemon ibus-ui-gtk3 ibus-x11 \
+HELPERS="i3blocks polybar libinput-debug- picom copyq nm-applet xfce4-power-man ibus-daemon ibus-ui-gtk3 ibus-x11 \
 ibus-extension- ibus-engine-bam xss-lock polkit-gnome-au flameshot i3lock"
 
 belongs_to_session() {
@@ -24,10 +24,13 @@ for dir in /proc/[0-9]*; do
         [ "$name" = "$helper" ] && wanted=1
     done
     case $name in
-        python*) tr '\0' ' ' 2>/dev/null <"$dir/cmdline" | grep -q '/\.config/i3/autotiling\.py' && wanted=1 ;;
+        python*) tr '\0' ' ' 2>/dev/null <"$dir/cmdline" | grep -qE '/\.config/i3/(autotiling|gestures|window-shots)\.py' && wanted=1 ;;
     esac
     [ "$wanted" = 1 ] && belongs_to_session "$pid" && kill "$pid" 2>/dev/null
 done
+
+# window pictures can show private content: do not keep them after logout
+rm -rf "${XDG_RUNTIME_DIR:-/tmp}/i3-window-shots"
 
 # XFCE helpers are started over D-Bus (so they carry no session mark); GNOME never uses them
 if [ -z "${I3_CLEANUP_KEEP_DBUS_HELPERS:-}" ]; then

@@ -8,7 +8,6 @@ exec --no-startup-id nm-applet
 exec --no-startup-id picom
 exec --no-startup-id xfce4-power-manager
 
-
 # lock (black) before suspend and when the X screensaver fires
 exec --no-startup-id xss-lock --transfer-sleep-lock -- ~/.config/i3/locker.sh
 
@@ -23,9 +22,6 @@ exec --no-startup-id /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agen
 # auto split direction (dwindle-style tiling); restarted on every reload
 exec_always --no-startup-id ~/.config/i3/start-autotiling.sh
 
-# battery, lid and power-button handling (volume and battery are shown by the i3blocks bar)
-
-
 # solid black background
 exec_always --no-startup-id xsetroot -solid "#000000"
 
@@ -37,6 +33,11 @@ exec_always --no-startup-id ~/.config/i3/input-setup.sh
 # (start-ime.sh keeps the keyboard layout US; plain ibus-daemon would switch it to Vietnamese)
 exec --no-startup-id ~/.config/i3/start-ime.sh
 
+# pictures of windows for the overview (Super+Shift+Tab); restarted with i3
+exec_always --no-startup-id ~/.config/i3/start-window-shots.sh
+
+# three-finger swipes: switch workspace / list windows
+exec --no-startup-id ~/.config/i3/gestures.py
 
 # clipboard history (Flameshot is not started here: `flameshot gui` launches it on demand)
 exec --no-startup-id copyq

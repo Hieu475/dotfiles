@@ -12,4 +12,5 @@ else
 fi
 
 # refresh the VI/EN item on the bar right away
-pkill -RTMIN+12 -x i3blocks 2>/dev/null || true
+pkill -RTMIN+12 -x i3blocks 2>/dev/null
+polybar-msg action '#ime.hook.0' >/dev/null 2>&1 || true

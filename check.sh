@@ -24,7 +24,7 @@ else
 fi
 
 bad=0
-for f in .config/i3/*.sh .config/i3blocks/scripts/*.sh ./*.sh tests/*.sh tools/*.sh .local/bin/start-i3-session; do
+for f in .config/i3/*.sh .config/i3blocks/scripts/*.sh .config/polybar/*.sh ./*.sh tests/*.sh tools/*.sh .local/bin/start-i3-session; do
     case $(head -n 1 "$f") in
         *bash*) shell=bash ;;
         *)      shell=sh ;;
@@ -44,7 +44,7 @@ if [ "$bad" -eq 0 ]; then echo "ok    python syntax"; else fail=1; fi
 # Scripts referenced as ~/.config/... or $HOME/.config/... (comment lines ignored)
 bad=0
 refs=$(cat .config/i3/autostart .config/i3/keybindings .config/i3/rules .config/i3/appearance \
-           .config/i3blocks/config .config/i3/*.sh .config/i3blocks/scripts/*.sh .local/bin/start-i3-session \
+           .config/i3blocks/config .config/polybar/config.ini .config/i3/*.sh .config/i3blocks/scripts/*.sh .local/bin/start-i3-session \
        | grep -v '^[[:space:]]*#' \
        | grep -oE '(~|\$HOME)/\.config/[A-Za-z0-9_./-]+\.(sh|py)' \
        | sed -E 's#^(~|\$HOME)/##' | sort -u)
@@ -59,7 +59,7 @@ if [ "$bad" -eq 0 ]; then echo "ok    referenced scripts ($(printf '%s\n' "$refs
 /usr/bin/python3 tools/check_config.py || fail=1
 
 missing=""
-for c in i3 i3blocks i3lock xss-lock rofi picom xrandr xset xsetroot xinput xkill pactl nmcli \
+for c in i3 i3blocks polybar libinput i3lock xss-lock rofi picom xrandr xset xsetroot xinput xkill pactl nmcli \
          notify-send zenity brightnessctl xfconf-query xfce4-power-manager nm-applet ibus flameshot copyq \
          thunar ghostty btop; do
     command -v "$c" >/dev/null 2>&1 || missing="$missing $c"

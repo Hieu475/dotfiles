@@ -1,0 +1,48 @@
+/* Window overview (window-switcher.py): a grid of pictures. Inherits config.rasi colours. */
+@import "config.rasi"
+
+window {
+    width: 60%;
+    padding: 12px;
+    border-radius: 12px;
+    background-color: #000000ee;
+}
+
+inputbar {
+    padding: 8px 12px;
+}
+
+listview {
+    columns: 4;
+    lines: 2;
+    flow: horizontal;
+    fixed-columns: true;
+    spacing: 8px;
+}
+
+element {
+    orientation: vertical;
+    padding: 6px;
+    spacing: 4px;
+    border: 2px;
+    border-color: transparent;
+    border-radius: 10px;
+}
+
+/* a white frame marks the selection, so the picture stays easy to see */
+element selected.normal {
+    background-color: #2a2a2a;
+    border-color: #ffffff;
+    text-color: #ffffff;
+}
+
+element-icon {
+    size: 160px;
+    margin: 0;
+    horizontal-align: 0.5;
+}
+
+element-text {
+    horizontal-align: 0.5;
+    font: "JetBrainsMono Nerd Font 9";
+}
