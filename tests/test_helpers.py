@@ -2,7 +2,9 @@
 """Tests of the helper daemons' logic. Needs no X server. Run through tests/run.sh."""
 import importlib.util
 import os
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -83,6 +85,57 @@ listing = "\n".join([" :40:WPA2:home", "*:70:WPA2:home", " :90::cafe\\: free", "
 got = wifi.networks(listing)
 check("wifi menu: one entry per name, current first, escaped ':' kept, hidden names skipped",
       got == [("home", 70, True, True), ("cafe: free", 90, False, False), ("far", 20, True, False)], got)
+
+clock, naps = [0.0], []
+last_input = [0.0]
+def pretend_idle():
+    return clock[0] - last_input[0]
+def pretend_sleep(seconds):
+    naps.append(seconds)
+    clock[0] += seconds
+    if len(naps) == 1:
+        last_input[0] = clock[0] - 0.5     # the user typed again during the first wait
+waited = shots.wait_until_idle(pretend_idle, 2.5, pretend_sleep)
+check("window pictures: waits until keyboard and mouse are left alone",
+      waited and len(naps) == 2 and pretend_idle() >= 2.5, (waited, naps, pretend_idle()))
+check("window pictures: no wait if the user is already idle",
+      not shots.wait_until_idle(lambda: 9.0, 2.5, pretend_sleep) and len(naps) == 2, naps)
+
+# monitor-setup.sh with a stand-in xrandr that records what it is asked to do
+QUERY = """Screen 0: minimum 320 x 200, current 3840 x 1200, maximum 16384 x 16384
+eDP-1 connected primary 1920x1200+0+0 (normal) 344mm x 215mm
+   1920x1200    165.00*+  60.03 +  60.03
+HDMI-1 connected 1920x1080+1920+0 (normal) 597mm x 336mm
+   1920x1080     60.00*+ 120.00   100.00    59.94
+   1280x720     144.00    60.00
+"""
+def layout_command(rate):
+    with tempfile.TemporaryDirectory() as home:
+        os.makedirs(f"{home}/.config/i3")
+        os.makedirs(f"{home}/bin")
+        for name in ("set-wallpaper.sh", "start-bar.sh"):
+            with open(f"{home}/.config/i3/{name}", "w") as f:
+                f.write("#!/bin/sh\n")
+            os.chmod(f"{home}/.config/i3/{name}", 0o755)
+        if rate:
+            with open(f"{home}/.config/i3/monitor-rate", "w") as f:
+                f.write(rate + "\n")
+        with open(f"{home}/query", "w") as f:
+            f.write(QUERY)
+        with open(f"{home}/bin/xrandr", "w") as f:
+            f.write(f'#!/bin/sh\nif [ "$1" = --query ]; then cat "{home}/query"; else echo "$@" >"{home}/asked"; fi\n')
+        os.chmod(f"{home}/bin/xrandr", 0o755)
+        subprocess.run(["sh", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                           ".config/i3/monitor-setup.sh")],
+                       env=dict(os.environ, HOME=home, PATH=f"{home}/bin:{os.environ['PATH']}"), check=True,
+                       capture_output=True)  # also waits for the start-bar.sh left in the background
+        with open(f"{home}/asked") as f:
+            return f.read().strip()
+LAPTOP = "--output eDP-1 --primary --auto --output HDMI-1 "
+got = [layout_command(rate) for rate in ("", "120", "144", "fast")]
+check("monitors: a chosen refresh rate is used only if the preferred resolution offers it",
+      got == [LAPTOP + "--auto --left-of eDP-1", LAPTOP + "--mode 1920x1080 --rate 120 --left-of eDP-1",
+              LAPTOP + "--auto --left-of eDP-1", LAPTOP + "--auto --left-of eDP-1"], got)
 
 hide = load("bar-autohide")
 got = [hide.wanted(0, False), hide.wanted(64, False), hide.wanted(0, True)]

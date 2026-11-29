@@ -2,8 +2,8 @@
 """Checks the RUNNING session: duplicate or missing daemons, and programs of the other desktop.
 
 Use:  ./check.sh --runtime   (run it in i3, and again in GNOME)
-A process whose parent has the same name is a helper of it (i3blocks forks one per
-item, CopyQ starts monitor processes) and is not counted as a second instance.
+A process whose parent has the same name is a helper of it (for example CopyQ
+starts monitor processes) and is not counted as a second instance.
 """
 import os
 import sys
@@ -16,7 +16,7 @@ UNWANTED = ("pasystray", "dunst")
 # the GNOME desktop itself: must not run inside i3
 GNOME_DESKTOP = ("gnome-shell", "gnome-session-b", "mutter-x11-fram")
 # i3 tools: must not run inside GNOME
-I3_ONLY = ("bar-autohide.py", "i3", "i3bar", "i3blocks", "autotiling.py", "gestures.py", "window-shots.py", "polybar", "picom", "nm-applet", "xfce4-power-man",
+I3_ONLY = ("bar-autohide.py", "i3", "autotiling.py", "gestures.py", "window-shots.py", "polybar", "picom", "nm-applet", "xfce4-power-man",
            "xfce4-notifyd", "xss-lock", "copyq", "i3lock", "pasystray", "dunst")
 
 
@@ -57,12 +57,10 @@ def main():
         expected = EXPECTED
         if not os.path.exists(PICTURES_OFF):
             expected += ("window-shots.py",)
-        # polybar runs once per monitor; i3blocks is only the fallback bar
+        # polybar runs once per monitor
         bars = len(instances.get("polybar", []))
         if bars:
             print(f"ok    polybar: {bars} running (one per monitor)")
-        elif "i3blocks" in instances:
-            print("warn  polybar: not running, the fallback bar (i3blocks) is in use")
         else:
             print("warn  no top bar process is running")
         for name in expected:

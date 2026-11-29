@@ -6,7 +6,7 @@ for_window [class="Pavucontrol"] floating enable
 for_window [class="Arandr"] floating enable
 for_window [class="Nm-connection-editor"] floating enable
 
-# btop opened from the bar (CPU / RAM click): small floating window, centred
+# btop (Super+Ctrl+b): small floating window, centred
 for_window [class="dev.btop"] floating enable, resize set 60 ppt 60 ppt, move position center
 
 # calendar popup from the bar clock

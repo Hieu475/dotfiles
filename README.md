@@ -7,8 +7,7 @@ Cấu hình i3 tối giản: tự chia ô (autotiling), gom tab, thanh bar polyb
 | Thư mục | Nội dung |
 |---|---|
 | `.config/i3/` | Config i3 tách file (`workspaces`, `appearance`, `rules`, `keybindings`, `autostart`) và các script |
-| `.config/polybar/` | Thanh bar chính kiểu macOS |
-| `.config/i3blocks/` | Thanh bar dự phòng khi polybar không chạy: mỗi mục là một script, bấm / bấm phải / lăn chuột |
+| `.config/polybar/` | Thanh bar kiểu macOS, mặc định ẩn: giữ `Super` để hiện, `Super + Shift + b` để ghim. Nếu polybar lỗi sẽ có thông báo, bấm `Super + Shift + c` để mở lại |
 | `.config/rofi`, `picom`, `qt5ct` | Launcher, compositor, giao diện tối cho Qt |
 | `.config/xfce4/.../xfce4-power-manager.xml` | Quản lý pin và nguồn (không hiện icon khay, bar đã có mục pin) |
 | `.config/autostart/` | Giữ `picom` không chạy trong GNOME |
@@ -17,7 +16,7 @@ Cấu hình i3 tối giản: tự chia ô (autotiling), gom tab, thanh bar polyb
 ## Gói cần cài
 
 ```sh
-sudo apt install i3 i3lock i3blocks polybar fonts-inter feh libinput-tools xss-lock rofi picom python3-i3ipc python3-pil \
+sudo apt install i3 i3lock polybar fonts-inter feh libinput-tools xss-lock rofi picom python3-i3ipc python3-pil \
   policykit-1-gnome pavucontrol network-manager network-manager-gnome xfce4-power-manager \
   xfce4-notifyd xfconf qt5ct flameshot copyq thunar ibus-bamboo btop \
   brightnessctl xinput zenity libnotify-bin x11-utils x11-xserver-utils pulseaudio-utils libglib2.0-bin
@@ -97,8 +96,9 @@ nhưng autotiling có thể đổi lại ở lần chuyển focus sau. Muốn b�
 
 ## Xem tổng quan cửa sổ và vuốt 3 ngón
 
-`Super + Shift + Tab` hoặc vuốt 3 ngón lên mở lưới cửa sổ. Ảnh được chụp khi có thay đổi
-(không chụp định kỳ) và khi mở lưới, nên ảnh của cửa sổ đang ẩn có thể cũ.
+`Super + Shift + Tab` hoặc vuốt 3 ngón lên mở lưới cửa sổ. Chụp màn hình có thể làm khựng, nên sau khi
+có thay đổi, ảnh chỉ được chụp khi đã ngừng phím và chuột 2,5 giây (không chụp định kỳ), và khi mở lưới.
+Ảnh của cửa sổ đang ẩn vì thế có thể cũ, hoặc chưa có nếu rời nó quá nhanh.
 Tắt ảnh (lưới chỉ còn icon, daemon chụp ảnh tự thoát): `touch ~/.config/i3/no-window-pictures`
 rồi bấm `Super + Shift + r`.
 
@@ -143,5 +143,8 @@ sudo usermod -aG video "$USER"
 ## Cần chỉnh theo máy
 
 - Tên màn hình laptop được nhận theo mẫu `eDP*`; màn hình ngoài tự nhận.
+- Màn hình ngoài chạy tần số mặc định của nó. Muốn cao hơn (nếu màn hỗ trợ ở độ phân giải mặc định):
+  `echo 120 > ~/.config/i3/monitor-rate` rồi `Super + Ctrl + m`. Xóa file để quay về mặc định.
+- `picom.conf` đặt `use-damage = true`. Nếu cửa sổ nhấp nháy, để lại vệt hoặc đứng hình, đổi thành `false`.
 - Font, tên card mạng, pin (`BAT*`) được script tự tìm.
 - Phím `Super + /` mở bảng phím tắt (`.config/i3/cheatsheet.txt`).

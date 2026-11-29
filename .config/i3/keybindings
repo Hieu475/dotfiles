@@ -35,7 +35,7 @@ bindsym Mod1+Tab exec --no-startup-id ~/.config/i3/focus-last.py
 # Super+Shift+b: top bar hidden (hold Super to show it) <-> always visible
 bindsym $mod+Shift+b exec --no-startup-id ~/.config/i3/bar-mode.sh
 # btop (CPU / RAM) in a small floating window; press again to close
-bindsym $mod+Ctrl+b exec --no-startup-id ~/.config/i3blocks/scripts/open-btop.sh
+bindsym $mod+Ctrl+b exec --no-startup-id ~/.config/i3/open-btop.sh
 # Super+t: put every window of this workspace into one row of tabs, press again to tile them
 bindsym $mod+t exec --no-startup-id ~/.config/i3/tab-toggle.py
 # Super + mouse wheel: previous / next workspace on this screen
@@ -124,7 +124,7 @@ bindsym $mod+Ctrl+Shift+Left move workspace to output left
 bindsym $mod+Ctrl+Shift+Right move workspace to output right
 
 # ---- session --------------------------------------------------------------
-# reload resets the fallback i3bar to visible, so the top bar is started again after it
+# the top bar is started again too: this applies polybar changes and brings back a crashed bar
 bindsym $mod+Shift+c reload; exec --no-startup-id ~/.config/i3/start-bar.sh
 bindsym $mod+Shift+r restart
 bindsym $mod+Shift+e exec "i3-nagbar -t warning -m 'You pressed the exit shortcut. Do you really want to exit i3? This will end your X session.' -B 'Yes, exit i3' 'i3-msg exit'"
@@ -135,11 +135,10 @@ bindsym $mod+n exec --no-startup-id ~/.config/i3/notify-dnd.sh
 
 # ---- hardware keys --------------------------------------------------------
 # volume: 5% steps (same as scrolling on the bar), capped at 100% by wpctl itself (-l 1.0)
-set $refresh_bar pkill -RTMIN+11 i3blocks
-bindsym XF86AudioRaiseVolume exec --no-startup-id wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ && $refresh_bar
-bindsym XF86AudioLowerVolume exec --no-startup-id wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && $refresh_bar
-bindsym XF86AudioMute exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && $refresh_bar
-bindsym XF86AudioMicMute exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && $refresh_bar
+bindsym XF86AudioRaiseVolume exec --no-startup-id wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioLowerVolume exec --no-startup-id wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym XF86AudioMute exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym XF86AudioMicMute exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
 bindsym XF86MonBrightnessUp exec --no-startup-id brightnessctl set 5%+
 bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set 5%-
 

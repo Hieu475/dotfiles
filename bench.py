@@ -13,7 +13,7 @@ RSS counts shared pages in full for every process, so its total reads too high.
 PSS of some processes (for example Xorg running as root) cannot be read: they are
 listed with '-' and left out of the PSS total; the report says how many.
 CPU is given as % of ONE core and as % of the WHOLE machine (all cores = 100).
-Finished child processes (the i3blocks scripts) count for their parent.
+Finished child processes (for example scripts a daemon starts) count for their parent.
 Browser, editor and terminal are deliberately left out.
 """
 import argparse
@@ -23,7 +23,7 @@ import statistics
 import sys
 import time
 
-NAMES = ("i3", "i3bar", "i3blocks", "Xorg", "picom", "ibus-daemon", "ibus-engine-bam", "ibus-x11",
+NAMES = ("i3", "Xorg", "picom", "ibus-daemon", "ibus-engine-bam", "ibus-x11",
          "ibus-ui-gtk3", "ibus-extension-", "copyq", "nm-applet", "pasystray", "xfce4-power-man",
          "xfce4-notifyd", "xss-lock", "polkit-gnome-au", "polybar", "xfconfd", "libinput-debug-")
 SCRIPTS = ("autotiling.py", "gestures.py", "window-shots.py", "bar-autohide.py", "bar-title.py")

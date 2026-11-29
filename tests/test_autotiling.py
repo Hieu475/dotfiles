@@ -9,6 +9,8 @@ import types
 
 import i3ipc
 from PIL import Image
+from Xlib import X, display
+from Xlib.ext import xtest
 
 REPO = os.environ["REPO"]
 DAEMON = os.environ.get("AUTOTILING", f"{REPO}/.config/i3/autotiling.py")
@@ -282,6 +284,42 @@ def test_window_pictures():
     check("nothing is saved if the screen gets locked during a capture", not os.listdir(shots.DIR),
           os.listdir(shots.DIR))
     check("the picture folder is private", os.stat(shots.DIR).st_mode & 0o077 == 0)
+
+    # the real daemon, with real input in this X server: nothing is captured while it is used
+    def pictures():
+        try:
+            return [n for n in os.listdir(shots.DIR) if n.endswith(".png")]
+        except FileNotFoundError:
+            return []
+
+    server = display.Display()
+
+    def use_the_mouse(seconds):
+        seen, end, x = [], time.monotonic() + seconds, 0
+        while time.monotonic() < end:
+            x = (x + 7) % 200
+            xtest.fake_input(server, X.MotionNotify, x=100 + x, y=100)
+            server.sync()
+            seen += pictures()
+            time.sleep(0.2)
+        return seen
+
+    use_the_mouse(0.2)
+    daemon = subprocess.Popen(["/usr/bin/python3", "-B", f"{REPO}/.config/i3/window-shots.py"])
+    try:
+        during = use_the_mouse(shots.IDLE + shots.MAXWAIT + 1)
+        check("the picture daemon captures nothing while the mouse is in use",
+              not during and daemon.poll() is None, (during[:3], daemon.poll()))
+        stopped = time.monotonic()
+        while not pictures() and time.monotonic() < stopped + 10:
+            time.sleep(0.1)
+        took = time.monotonic() - stopped
+        check("...and captures once it is left alone",
+              pictures() and shots.IDLE - 0.5 <= took <= shots.IDLE + 3, (pictures(), round(took, 1)))
+    finally:
+        daemon.terminate()
+        daemon.wait(timeout=5)
+        server.close()
 
 
 def main():

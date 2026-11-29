@@ -24,32 +24,4 @@ client.focused_inactive #2a2a2a  #000000  #b0b0b0  #2a2a2a   #2a2a2a
 client.unfocused        #1c1c1c  #000000  #666666  #1c1c1c   #1c1c1c
 client.urgent           #ffffff  #444444  #ffffff  #ffffff   #ffffff
 
-bar {
-        # FALLBACK bar. The normal bar is polybar (start-bar.sh), which sets this one to
-        # invisible once it runs. This one stays visible if polybar is missing or fails.
-        status_command i3blocks -c ~/.config/i3blocks/config
-        mode dock
-
-        position top
-        height 24
-        font pango:JetBrainsMono Nerd Font 9
-        separator_symbol "   "
-        workspace_min_width 40
-        strip_workspace_numbers no
-        # no tray here: a hidden i3bar would keep it away from polybar
-        tray_output none
-        tray_padding 4
-
-        colors {
-                background #000000
-                statusline #ffffff
-                separator  #777777
-
-                #                  border   background text
-                focused_workspace  #ffffff  #ffffff    #000000
-                active_workspace   #444444  #444444    #ffffff
-                inactive_workspace #000000  #000000    #c0c0c0
-                urgent_workspace   #ffffff  #555555    #ffffff
-                binding_mode       #ffffff  #555555    #ffffff
-        }
-}
+# No i3 'bar { }' block on purpose: the only top bar is polybar (start-bar.sh).

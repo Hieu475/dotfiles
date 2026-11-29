@@ -7,7 +7,7 @@ an item, keep Super held while clicking.  The bar also shows while an i3 binding
 The bar windows are mapped and unmapped directly, which is faster than asking polybar.
 Only the state of the Super modifier is read, not what is typed.
 If a screen loses its bar (polybar crashed) and does not get it back within a few
-seconds, the fallback i3bar is shown and this daemon exits.
+seconds, a notification says so and this daemon exits.
 Started by start-bar.sh unless the bar is pinned (Super+Shift+b, bar-mode.sh).
 Needs python3-i3ipc and python3-xlib.
 """
@@ -26,7 +26,7 @@ RESCAN = 2.0        # look for restarted bars this often
 FAST = 0.1          # while a bar is missing: look this often ...
 FAST_FOR = 3.0      # ... for this long (a bar that is starting appears quickly),
 SLOW = 1.0          # then only this often
-GIVE_UP = 8.0       # a bar missing this long is not coming back: use the fallback bar
+GIVE_UP = 8.0       # a bar missing this long is not coming back: give up
 
 
 def wanted(held, resize_mode):
@@ -66,17 +66,16 @@ def active_outputs():
     return None if outputs is None else {o["name"] for o in outputs if o["active"]}
 
 
-def fall_back(pids):
-    """show i3bar, stop what is left of polybar and tell the user"""
-    subprocess.run(["i3-msg", "bar mode dock"], capture_output=True, check=False)
+def give_up(pids):
+    """stop what is left of polybar (nothing would hide it any more) and tell the user"""
     for pid in pids:
         try:
             os.kill(pid, signal.SIGTERM)
         except OSError:
             pass
     try:
-        subprocess.run(["notify-send", "Top bar", "polybar stopped: using the fallback bar. "
-                        "Super+Shift+c starts polybar again."], check=False, timeout=5)
+        subprocess.run(["notify-send", "Top bar", "polybar stopped. Super+Shift+c starts it again."],
+                       check=False, timeout=5)
     except (OSError, subprocess.SubprocessError):
         pass
 
@@ -175,8 +174,8 @@ def main():
             elif missing_since is None:
                 missing_since = now
             elif now - missing_since >= GIVE_UP:
-                print(f"bar-autohide: no bar on {', '.join(sorted(gone))}: fallback bar", flush=True)
-                fall_back(bars.values())
+                print(f"bar-autohide: no bar on {', '.join(sorted(gone))}: giving up", flush=True)
+                give_up(bars.values())
                 return
         show = wanted(root.query_pointer().mask & X.Mod4Mask, mode["active"])
         if windows and show != shown:

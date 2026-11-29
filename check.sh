@@ -1,7 +1,7 @@
 #!/bin/sh
 # Check the config in this repository before using it. Exit status 0 = everything passed.
 #   - i3 syntax (i3 -C), shell and Python syntax
-#   - every script that the i3 / i3blocks config refers to exists and is executable
+#   - every script that the i3 / polybar config refers to exists and is executable
 #   - warns (does not fail) about programs the config needs that are not installed
 #   - Python imports are installed, and no program is started twice (dex + autostart)
 #   ./check.sh --runtime   also checks the running i3 session for duplicate daemons
@@ -24,7 +24,7 @@ else
 fi
 
 bad=0
-for f in .config/i3/*.sh .config/i3blocks/scripts/*.sh .config/polybar/*.sh ./*.sh tests/*.sh tools/*.sh .local/bin/start-i3-session; do
+for f in .config/i3/*.sh .config/polybar/*.sh ./*.sh tests/*.sh tools/*.sh .local/bin/start-i3-session; do
     case $(head -n 1 "$f") in
         *bash*) shell=bash ;;
         *)      shell=sh ;;
@@ -44,14 +44,13 @@ if [ "$bad" -eq 0 ]; then echo "ok    python syntax"; else fail=1; fi
 # Scripts referenced as ~/.config/... or $HOME/.config/... (comment lines ignored)
 bad=0
 refs=$(cat .config/i3/autostart .config/i3/keybindings .config/i3/rules .config/i3/appearance \
-           .config/i3blocks/config .config/polybar/config.ini .config/i3/*.sh .config/i3blocks/scripts/*.sh .local/bin/start-i3-session \
+           .config/polybar/config.ini .config/i3/*.sh .local/bin/start-i3-session \
        | grep -v '^[[:space:]]*#' \
        | grep -oE '(~|\$HOME)/\.config/[A-Za-z0-9_./-]+\.(sh|py)' \
        | sed -E 's#^(~|\$HOME)/##' | sort -u)
 for r in $refs; do
     if [ ! -f "$r" ]; then echo "FAIL  referenced script is missing: $r"; bad=1
-    # lib.sh is sourced, not executed
-    elif [ ! -x "$r" ] && [ "${r##*/}" != "lib.sh" ]; then echo "FAIL  not executable: $r"; bad=1
+    elif [ ! -x "$r" ]; then echo "FAIL  not executable: $r"; bad=1
     fi
 done
 if [ "$bad" -eq 0 ]; then echo "ok    referenced scripts ($(printf '%s\n' "$refs" | grep -c .))"; else fail=1; fi
@@ -59,7 +58,7 @@ if [ "$bad" -eq 0 ]; then echo "ok    referenced scripts ($(printf '%s\n' "$refs
 /usr/bin/python3 tools/check_config.py || fail=1
 
 missing=""
-for c in i3 i3blocks polybar feh libinput i3lock xss-lock rofi picom xrandr xset xsetroot xinput xkill pactl nmcli \
+for c in i3 polybar feh libinput i3lock xss-lock rofi picom xrandr xset xsetroot xinput xkill pactl nmcli \
          notify-send zenity brightnessctl xfconf-query xfce4-power-manager nm-applet ibus flameshot copyq \
          thunar ghostty btop; do
     command -v "$c" >/dev/null 2>&1 || missing="$missing $c"

@@ -10,7 +10,7 @@ id=$1
 [ -n "$id" ] || exit 0
 
 # process names as in /proc/<pid>/comm (at most 15 characters)
-HELPERS="i3blocks polybar libinput-debug- picom copyq nm-applet xfce4-power-man ibus-daemon ibus-ui-gtk3 ibus-x11 \
+HELPERS="polybar libinput-debug- picom copyq nm-applet xfce4-power-man ibus-daemon ibus-ui-gtk3 ibus-x11 \
 ibus-extension- ibus-engine-bam xss-lock polkit-gnome-au flameshot i3lock"
 
 belongs_to_session() {

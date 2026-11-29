@@ -2,16 +2,18 @@
 """Keep a small picture of every window for window-switcher.py.
 
 i3 does not draw hidden workspaces or covered tabs, so a window can only be captured while
-it is on screen. This daemon captures the visible windows shortly after something changes
-(focus, new window, move, title, workspace); there is no timer. The overview also captures
-what is visible when it opens. A hidden window keeps the picture from the last capture.
+it is on screen. Grabbing the screen can make the desktop hitch, so this daemon waits: after
+something changes (focus, new window, move, title, workspace) it captures the visible windows
+only once keyboard and mouse have been left alone for IDLE seconds; there is no timer. The
+overview also captures what is visible when it opens. A hidden window keeps the picture from
+the last capture (it may have none if you left it before pausing).
 
 To turn pictures off (the overview then shows icons only, and this daemon exits):
   touch ~/.config/i3/no-window-pictures      then Super+Shift+r
 
 Pictures live in $XDG_RUNTIME_DIR/i3-window-shots (memory, readable by you only).
 Nothing is captured while the screen is locked or rofi is open.
-Needs python3-i3ipc and python3-pil. Started from autostart.
+Needs python3-i3ipc, python3-pil and python3-xlib. Started from autostart.
   window-shots.py --once    capture what is visible now, then exit
 """
 import ctypes
@@ -29,6 +31,7 @@ DIR = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "i3-window-shots")
 SIZE = (640, 400)
 DELAY = 0.6     # capture once events have been quiet this long (the screen is drawn by then)
 MAXWAIT = 3.0   # but never wait longer than this: a title that keeps changing must not block
+IDLE = 2.5      # capture only after this long without keyboard or mouse input
 MIN_GAP = 5.0   # at most one capture in this many seconds
 OFF_FILE = os.path.expanduser("~/.config/i3/no-window-pictures")
 
@@ -48,6 +51,41 @@ def wait_until_quiet(changed, delay=DELAY, maxwait=MAXWAIT):
         changed.clear()
         left = deadline - time.monotonic()
         if left <= 0 or not changed.wait(min(delay, left)):
+            return
+
+
+def idle_reader():
+    """a function returning the seconds since the last keyboard or mouse input,
+    or None if the X server cannot tell"""
+    try:
+        from Xlib import display
+        server = display.Display()
+        if not server.has_extension("MIT-SCREEN-SAVER"):
+            return None
+        root = server.screen().root
+        root.screensaver_query_info()
+    except Exception:
+        return None
+    return lambda: root.screensaver_query_info().idle / 1000
+
+
+def wait_until_idle(idle_seconds, needed=IDLE, sleep=time.sleep):
+    """wait for 'needed' seconds without input; True if there was anything to wait for"""
+    waited = False
+    while True:
+        left = needed - idle_seconds()
+        if left <= 0:
+            return waited
+        waited = True
+        sleep(max(left, 0.1))
+
+
+def wait_for_a_good_moment(changed, idle_seconds):
+    """the screen is drawn (no new events) and the user is not typing or pointing"""
+    while True:
+        wait_until_quiet(changed)
+        # after a wait for the user, look at the events again: the screen may have changed
+        if idle_seconds is None or not wait_until_idle(idle_seconds):
             return
 
 
@@ -137,12 +175,15 @@ def main():
     events = i3ipc.Connection()
     queries = i3ipc.Connection()
     changed = threading.Event()
+    idle_seconds = idle_reader()
+    if idle_seconds is None:
+        print("window-shots: idle time unknown, capturing without waiting for a pause", file=sys.stderr)
 
     def worker():
         while True:
             changed.wait()
-            wait_until_quiet(changed)
             try:
+                wait_for_a_good_moment(changed, idle_seconds)
                 capture(queries)
             except Exception as error:  # a window closing mid-capture must not stop the daemon
                 print(f"window-shots: {error}", file=sys.stderr)

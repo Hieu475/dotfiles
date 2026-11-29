@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """The top bar with real polybar, i3 and X windows, in a private virtual X server.
-Run through tests/run.sh. Needs polybar, i3 (with i3bar), xvfb and python3-xlib.
+Run through tests/run.sh. Needs polybar, i3, xvfb and python3-xlib.
 
 It never touches the session you are using: its own display, runtime directory, HOME and
 session id; no D-Bus; notifications go to a stand-in notify-send.
@@ -32,6 +32,15 @@ def wait_for(condition, timeout=8.0):
             return True
         time.sleep(0.05)
     return bool(condition())
+
+
+def gone(pid):
+    """has the process ended (a zombie counts)"""
+    try:
+        with open(f"/proc/{pid}/status") as f:
+            return "State:\tZ" in f.read()
+    except OSError:
+        return True  # it can disappear at any moment, also while being read
 
 
 def session_processes(session):
@@ -106,8 +115,11 @@ def run_tests(tmp, env, x, i3_process):
         xtest.fake_input(x, kind, x.keysym_to_keycode(XK.string_to_keysym("Super_L")))
         x.sync()
 
-    def fallback_mode():
-        return '"mode":"dock"' in i3msg("-t", "get_bar_config", "bar-0")
+    def notes():
+        if not os.path.exists(f"{tmp}/notifications"):
+            return ""
+        with open(f"{tmp}/notifications") as f:
+            return f.read()
 
     def start_bar():
         subprocess.run([f"{i3dir}/start-bar.sh"], env=env, check=False, timeout=30,
@@ -119,8 +131,15 @@ def run_tests(tmp, env, x, i3_process):
         super_key(X.KeyRelease)
         return shown and wait_for(hidden, 3)
 
-    start_bar()
-    check("the bar starts hidden", wait_for(hidden) and stays(hidden), bar_states())
+    bars = i3msg("-t", "get_bar_config").strip()
+    check("the i3 config starts no i3bar", bars == "[]", bars)
+
+    # at login: monitor-setup.sh starts the bar, also when there is no eDP screen (as here)
+    subprocess.run([f"{i3dir}/monitor-setup.sh"], env=env, check=False, timeout=30,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    check("monitor-setup.sh starts the bar without a laptop screen",
+          wait_for(lambda: hidden() and len(daemons()) == 1, 10), (bar_states(), daemons()))
+    check("the bar stays hidden", stays(hidden), bar_states())
     super_key(X.KeyPress)
     check("holding Super shows it", wait_for(visible, 3) and stays(visible), bar_states())
     super_key(X.KeyRelease)
@@ -146,8 +165,8 @@ def run_tests(tmp, env, x, i3_process):
                                      env=dict(env, MONITOR=m, BAR_OVERLAY="true")) for m in monitors]
     check("polybar restarted on its own is found again", wait_for(hidden) and super_works(), bar_states())
     time.sleep(10)  # longer than the daemon waits before giving up
-    check("...by the same daemon, without switching to the fallback bar",
-          daemons() == daemon and not fallback_mode(), (daemon, daemons()))
+    check("...by the same daemon, which does not give up",
+          daemons() == daemon and "polybar" not in notes(), (daemon, daemons(), notes()))
 
     # a binding mode that is already active when the daemon starts
     os.kill(daemons()[0], signal.SIGTERM)
@@ -164,32 +183,36 @@ def run_tests(tmp, env, x, i3_process):
         process.kill()
         process.wait()
     crashed = time.monotonic()
-    check("the fallback bar is not shown at once", stays(lambda: not fallback_mode(), 3))
-    check("a crashed polybar brings up the fallback bar", wait_for(fallback_mode, 15))
+    check("a crash is not reported at once", stays(lambda: "polybar" not in notes(), 3), notes())
+    check("a crashed polybar is reported", wait_for(lambda: "polybar stopped" in notes(), 15), notes())
     waited = time.monotonic() - crashed
     check("...after a few seconds", 6 <= waited <= 14, f"{waited:.1f} s")
     check("...and the daemon exits instead of searching for ever",
           wait_for(lambda: late.poll() is not None, 5))
-    notes = ""
-    if os.path.exists(f"{tmp}/notifications"):
-        with open(f"{tmp}/notifications") as f:
-            notes = f.read()
-    check("...and says so in a notification", "fallback bar" in notes, notes)
 
     start_bar()
     check("start-bar.sh (Super+Shift+c) brings polybar back",
-          wait_for(hidden) and wait_for(lambda: not fallback_mode()) and super_works(), bar_states())
+          wait_for(hidden) and super_works(), bar_states())
+
+    # polybar cannot start at all
+    config = f"{home}/.config/polybar/config.ini"
+    os.rename(config, config + ".away")
+    start_bar()
+    check("a polybar that does not start is reported, with nothing left over",
+          "polybar did not start" in notes() and wait_for(lambda: not own("-x", "polybar") and not daemons()),
+          (notes(), own("-x", "polybar"), daemons()))
+    os.rename(config + ".away", config)
+    start_bar()
+    check("...and the bar works again once it can", wait_for(hidden) and super_works(), bar_states())
 
     daemon = daemons()
     i3msg("exit")
     i3_process.wait(timeout=10)
-    check("the daemon exits when i3 exits",
-          len(daemon) == 1 and wait_for(lambda: not os.path.exists(f"/proc/{daemon[0]}")
-                                        or "State:\tZ" in open(f"/proc/{daemon[0]}/status").read(), 5), daemon)
+    check("the daemon exits when i3 exits", len(daemon) == 1 and wait_for(lambda: gone(daemon[0]), 5), daemon)
 
 
 def main():
-    missing = [c for c in ("Xvfb", "i3", "i3bar", "i3-msg", "polybar") if not shutil.which(c)]
+    missing = [c for c in ("Xvfb", "i3", "i3-msg", "polybar") if not shutil.which(c)]
     if missing:
         if os.environ.get("CI"):
             sys.exit(f"FAIL  bar tests cannot run, not installed: {', '.join(missing)}")
@@ -207,7 +230,8 @@ def main():
         with open(f"{tmp}/i3.conf", "w") as f:
             f.write("# i3 config file (v4)\nfont pango:monospace 10\n"
                     'mode "resize" {\n    bindsym Escape mode "default"\n}\n'
-                    "bar {\n    mode dock\n    tray_output none\n}\n")
+                    # the real appearance file, where a bar block would be
+                    f"include {home}/.config/i3/appearance\n")
         env = {k: v for k, v in os.environ.items()
                if k not in ("I3SOCK", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CONFIG_HOME")}
         env.update(HOME=home, XDG_RUNTIME_DIR=runtime, XDG_CONFIG_HOME=f"{home}/.config",
