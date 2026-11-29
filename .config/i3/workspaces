@@ -1,15 +1,7 @@
-# Workspaces: names and which monitor each one lives on.
+# Workspaces: which monitor each one lives on.
+# The $ws1..$ws10 names are set in the main config: a variable set inside an included file is
+# not visible in the other included files (the keybindings need them).
 
-set $ws1 "1"
-set $ws2 "2"
-set $ws3 "3"
-set $ws4 "4"
-set $ws5 "5"
-set $ws6 "6"
-set $ws7 "7"
-set $ws8 "8"
-set $ws9 "9"
-set $ws10 "10"
 
 # Workspaces 1-5 live on the primary screen (the laptop), 6-10 on any other screen,
 # whatever port it is plugged into (HDMI, DP, USB-C). With no external screen, 6-10 use the laptop.

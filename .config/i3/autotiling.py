@@ -1,28 +1,24 @@
 #!/usr/bin/python3
 """i3 helper daemon: automatic split direction + focus history.
 
-1. Autotiling (dwindle style): whenever focus changes or a window opens, the
-   focused tiled window is split the way that suits its shape: wider than tall ->
-   split horizontally (new window goes right), taller than wide -> split vertically
-   (new window goes below). Floating, fullscreen, tabbed and stacked containers
-   are left alone.
-2. Focus history: the most recently focused windows are written to a small JSON
-   file so focus-last.py (Alt+Tab) can jump back to the previous window.
+1. Autotiling: the focused tiled window is split the way that suits its shape:
+   wider than tall -> new window goes right, taller than wide -> new window goes below.
+   Floating, fullscreen, tabbed and stacked windows are left alone.
+2. Focus history for focus-last.py (Alt+Tab).
 
+tab-toggle.py pauses it (flag file) while it rearranges windows.
 Needs python3-i3ipc (apt). Started from ~/.config/i3/autostart.
 """
 import json
 import os
 import tempfile
+import time
 
 import i3ipc
 
-HISTORY_FILE = os.environ.get("I3_FOCUS_HISTORY") or os.path.join(
-    os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "i3-focus-history.json"
-)
-MAX_HISTORY = 40
-# set by the manual split keys (Super+v, Super+Ctrl+h)
-MANUAL_MARK = "_manual"
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+HISTORY_FILE = os.environ.get("I3_FOCUS_HISTORY") or os.path.join(RUNTIME, "i3-focus-history.json")
+PAUSE_FILE = os.path.join(RUNTIME, "i3-autotiling-pause")
 history = []
 
 
@@ -36,135 +32,49 @@ def save_history():
         pass
 
 
+def adjust(i3, _event=None):
+    try:
+        if time.time() - os.path.getmtime(PAUSE_FILE) < 10:
+            return
+    except OSError:
+        pass
+    try:
+        con = i3.get_tree().find_focused()
+        if con is None or con.floating in ("auto_on", "user_on") or con.fullscreen_mode:
+            return
+        parent = con.parent
+        if parent is None or parent.layout in ("stacked", "tabbed"):
+            return
+        want = "vertical" if con.rect.height > con.rect.width else "horizontal"
+        if parent.orientation != want:
+            # split exactly the window that was inspected, not whatever has focus now
+            i3.command(f"[con_id={con.id}] split {'v' if want == 'vertical' else 'h'}")
+    except Exception:
+        pass  # a window closing mid-query must never kill the daemon
+
+
 def on_focus(i3, event):
     cid = event.container.id
     if cid in history:
         history.remove(cid)
     history.insert(0, cid)
-    del history[MAX_HISTORY:]
+    del history[40:]
     save_history()
     adjust(i3)
 
 
-# (window id, workspace name, parent container id) at the time of the manual choice
-manual_state = None
-
-
-def check_manual(i3, tree=None, fresh=False):
-    """Drop the manual-split mark once it can no longer apply.
-
-    The choice means "the next window opens next to THIS window, split like this".
-    It is stale when the marked window moved to another container or workspace
-    (including the scratchpad), became floating, or sits in a tabbed/stacked
-    container. fresh=True (the user just pressed a split key) records a new state.
-    """
-    global manual_state
-    try:
-        tree = tree or i3.get_tree()
-        marked = tree.find_marked(f"^{MANUAL_MARK}$")
-        if not marked:
-            manual_state = None
-            return
-        con = marked[0]
-        ws = con.workspace()
-        context = (con.id, ws.name if ws else None, con.parent.id if con.parent else None)
-        unusable = (
-            con.floating in ("auto_on", "user_on")
-            or con.parent is None
-            or con.parent.layout in ("tabbed", "stacked")
-            or (ws is not None and ws.name == "__i3_scratch")
-        )
-        moved = (
-            not fresh
-            and manual_state is not None
-            and manual_state[0] == con.id
-            and manual_state != context
-        )
-        if unusable or moved:
-            i3.command(f"unmark {MANUAL_MARK}")
-            manual_state = None
-        elif fresh or manual_state is None or manual_state[0] != con.id:
-            manual_state = context
-    except Exception:
-        pass
-
-
-def on_mark(i3, _event=None):
-    check_manual(i3, fresh=True)
-
-
-def on_change(i3, _event=None):
-    """A window moved or changed floating state."""
-    check_manual(i3)
-    adjust(i3)
-
-
-def on_new(i3, event):
-    """A window that opens inside the manually split container uses up the manual choice."""
-    try:
-        # i3 reports 'focus' before 'new', so the new window may already be wrapped in a
-        # container of its own: look anywhere below the marked window's parent.
-        for marked in i3.get_tree().find_marked(f"^{MANUAL_MARK}$"):
-            new_id = event.container.id
-            if marked.id != new_id and marked.parent is not None:
-                if any(c.id == new_id for c in marked.parent.descendants()):
-                    i3.command(f"unmark {MANUAL_MARK}")
-    except Exception:
-        pass
-    adjust(i3)
-
-
-def on_close(i3, event):
-    cid = event.container.id
-    if cid in history:
-        history.remove(cid)
+def on_close(_i3, event):
+    if event.container.id in history:
+        history.remove(event.container.id)
         save_history()
-
-
-PAUSE_FILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "i3-autotiling-pause")
-
-
-def paused():
-    """tab-toggle.py creates this file while it rearranges windows."""
-    try:
-        import time
-        return time.time() - os.path.getmtime(PAUSE_FILE) < 10
-    except OSError:
-        return False
-
-
-def adjust(i3, _event=None):
-    if paused():
-        return
-    check_manual(i3)
-    try:
-        con = i3.get_tree().find_focused()
-        if con is not None and MANUAL_MARK in con.marks:
-            return  # the user chose the split direction for this window; keep it
-        if con is None or con.floating in ("auto_on", "user_on"):
-            return
-        if con.fullscreen_mode:
-            return
-        parent = con.parent
-        if parent is None or parent.layout in ("stacked", "tabbed"):
-            return
-
-        want = "vertical" if con.rect.height > con.rect.width else "horizontal"
-        if parent.orientation != want:
-            i3.command("split v" if want == "vertical" else "split h")
-    except Exception:
-        # never let a transient error (window closed mid-query) kill the daemon
-        pass
 
 
 def main():
     i3 = i3ipc.Connection()
     i3.on("window::focus", on_focus)
     i3.on("window::close", on_close)
-    i3.on("window::new", on_new)
-    i3.on("window::move", on_change)
-    i3.on("window::floating", on_change)
-    i3.on("window::mark", on_mark)
+    i3.on("window::new", adjust)
+    i3.on("window::move", adjust)
     i3.main()
 
 

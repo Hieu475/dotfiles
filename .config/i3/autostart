@@ -1,9 +1,12 @@
 # Programs started with i3. exec_always lines re-run on every reload, exec lines only at login.
 
-# XDG autostart entries. Through these, dex also starts: nm-applet (wifi tray), picom (compositor,
-# vsync) and xfce4-power-manager. Do not add 'exec' lines for them here, they would start twice.
-# See what dex starts:  dex --autostart --environment i3 --dry-run
-exec --no-startup-id dex --autostart --environment i3
+# No 'dex' here on purpose: it would run every system autostart entry, including Ubuntu/GNOME ones.
+# Everything the i3 session needs is listed in this file.
+
+# wifi tray applet, compositor (vsync fixes tearing on the hybrid laptop), battery/lid/power button
+exec --no-startup-id nm-applet
+exec --no-startup-id picom
+exec --no-startup-id xfce4-power-manager
 
 # lock (black) before suspend and when the X screensaver fires
 exec --no-startup-id xss-lock --transfer-sleep-lock -- ~/.config/i3/locker.sh
@@ -19,19 +22,21 @@ exec --no-startup-id /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agen
 # auto split direction (dwindle-style tiling); restarted on every reload
 exec_always --no-startup-id ~/.config/i3/start-autotiling.sh
 
-# battery, lid and power-button handling (volume and battery are shown by the i3blocks bar)
-
-
-# solid black background
-exec_always --no-startup-id xsetroot -solid "#000000"
+# desktop background (set again by monitor-setup.sh after screen changes)
 
 # monitors and touchpad (scripts adapt to whatever is plugged in)
 exec_always --no-startup-id ~/.config/i3/monitor-setup.sh
 exec_always --no-startup-id ~/.config/i3/input-setup.sh
 
 # Vietnamese input: GNOME started ibus for you, i3 does not
-exec --no-startup-id ibus-daemon -drx
+# (start-ime.sh keeps the keyboard layout US; plain ibus-daemon would switch it to Vietnamese)
+exec --no-startup-id ~/.config/i3/start-ime.sh
 
+# pictures of windows for the overview (Super+Shift+Tab); restarted with i3
+exec_always --no-startup-id ~/.config/i3/start-window-shots.sh
+
+# three-finger swipes: switch workspace / list windows
+exec --no-startup-id ~/.config/i3/gestures.py
 
 # clipboard history (Flameshot is not started here: `flameshot gui` launches it on demand)
 exec --no-startup-id copyq

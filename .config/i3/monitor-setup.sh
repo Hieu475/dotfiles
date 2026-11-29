@@ -1,45 +1,28 @@
 #!/bin/sh
-# Lay out displays left to right: every external output (HDMI, DP, USB-C...) first,
-# then the laptop panel (eDP*) as the rightmost, primary screen.
-#   [ external ][ laptop ]
-# Outputs that are unplugged but still configured get switched off.
-# To put the external screen on the right instead, see the "RIGHT" note below.
+# Lay out the screens: the laptop (eDP*) is primary, external screens go to the
+# left or the right of it, as stored in ~/.config/i3/monitor-side ("left" by default).
+# Super+Shift+m flips the side (flip-monitor.sh). Super+Ctrl+m re-runs this script,
+# for example after plugging in a screen.
+side=$(cat "$HOME/.config/i3/monitor-side" 2>/dev/null)
+[ "$side" = "right" ] || side=left
 
 internal=$(xrandr --query | awk '$1 ~ /^eDP/ && $2 == "connected" {print $1; exit}')
 [ -n "$internal" ] || exit 0
 
-# 1) A known external monitor (saved with flip-monitor.sh or `autorandr --save NAME`):
-#    autorandr recognises it by its EDID and restores the layout you chose for it.
-profile=$(autorandr --detect 2>/dev/null | head -n 1)
-if [ -n "$profile" ] && [ "$profile" != "laptop" ]; then
-    autorandr --load "$profile" >/dev/null 2>&1 && exit 0
-fi
-
-# 2) Unknown monitor (or none): default layout, external screens on the left.
-
-args=""
-prev=""
+args="--output $internal --primary --auto"
+prev=$internal
 for out in $(xrandr --query | awk -v i="$internal" '$2 == "connected" && $1 != i {print $1}'); do
-    if [ -z "$prev" ]; then
-        args="$args --output $out --auto --pos 0x0"
-    else
-        args="$args --output $out --auto --right-of $prev"
-    fi
+    args="$args --output $out --auto --$side-of $prev"
     prev=$out
 done
-
-if [ -n "$prev" ]; then
-    args="$args --output $internal --primary --auto --right-of $prev"
-else
-    args="--output $internal --primary --auto --pos 0x0"
-fi
-
+# switch off screens that were unplugged but are still configured
 for out in $(xrandr --query | awk '$2 == "disconnected" && $3 ~ /^[0-9]+x[0-9]+\+/ {print $1}'); do
     args="$args --output $out --off"
 done
 
-# RIGHT: to put external screens on the right of the laptop, replace the whole block above
-# with: --output $internal --primary --auto --pos 0x0, then each external --right-of the previous one.
-
 # shellcheck disable=SC2086
 xrandr $args
+
+# the background and the bar follow the screens
+"$HOME/.config/i3/set-wallpaper.sh"
+"$HOME/.config/i3/start-bar.sh" &

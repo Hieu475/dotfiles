@@ -4,8 +4,8 @@
 case "$BLOCK_BUTTON" in
     1) pactl set-sink-mute @DEFAULT_SINK@ toggle ;;
     3) pavucontrol >/dev/null 2>&1 & ;;
-    4) pactl set-sink-volume @DEFAULT_SINK@ +5% ;;
-    5) pactl set-sink-volume @DEFAULT_SINK@ -5% ;;
+    4) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+    5) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
 esac
 vol=$(pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d '%')
 [ -z "$vol" ] && vol=0

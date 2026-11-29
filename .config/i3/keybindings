@@ -11,8 +11,8 @@ bindsym $mod+b exec brave-browser --new-window
 bindsym $mod+d exec --no-startup-id rofi -show drun
 bindsym $mod+Shift+f exec thunar
 
-# jump to any open window by name (rofi window switcher) and power menu
-bindsym $mod+Shift+Tab exec --no-startup-id rofi -show window
+# overview of all windows with pictures, and power menu
+bindsym $mod+Shift+Tab exec --no-startup-id ~/.config/i3/window-switcher.py
 bindsym $mod+Shift+p exec --no-startup-id ~/.config/i3/powermenu.sh
 
 # keyboard cheatsheet (searchable, in rofi); the text lives in cheatsheet.txt
@@ -32,8 +32,10 @@ bindsym $mod+Escape exec --no-startup-id ~/.config/i3/toggle-ime.sh
 # ---- smart window / tab management ------------------------------------------
 # Alt+Tab: jump back to the previous window (toggles between the last two, any workspace)
 bindsym Mod1+Tab exec --no-startup-id ~/.config/i3/focus-last.py
-# Super+Shift+b: pin the top bar on / back to auto-hide
-bindsym $mod+Shift+b bar mode toggle
+# Super+Shift+b: top bar hidden (hold Super to show it) <-> always visible
+bindsym $mod+Shift+b exec --no-startup-id ~/.config/i3/bar-mode.sh
+# btop (CPU / RAM) in a small floating window; press again to close
+bindsym $mod+Ctrl+b exec --no-startup-id ~/.config/i3blocks/scripts/open-btop.sh
 # Super+t: put every window of this workspace into one row of tabs, press again to tile them
 bindsym $mod+t exec --no-startup-id ~/.config/i3/tab-toggle.py
 # Super + mouse wheel: previous / next workspace on this screen
@@ -42,8 +44,8 @@ bindsym --whole-window $mod+button5 workspace next_on_output
 
 # ---- windows --------------------------------------------------------------
 bindsym $mod+Shift+q kill
-# Super+Ctrl+Shift+q: force-close the focused window when a normal close does nothing
-bindsym $mod+Ctrl+Shift+q exec --no-startup-id ~/.config/i3/force-close.py
+# Super+Ctrl+Shift+q: force-close a window that ignores a normal close (then click it)
+bindsym $mod+Ctrl+Shift+q exec --no-startup-id xkill
 
 # focus (vim keys, or arrows)
 bindsym $mod+h focus left
@@ -66,8 +68,8 @@ bindsym $mod+Shift+Up move up
 bindsym $mod+Shift+Right move right
 
 # split orientation for the next window
-bindsym $mod+Ctrl+h split h, mark _manual
-bindsym $mod+v split v, mark _manual
+bindsym $mod+Ctrl+h split h
+bindsym $mod+v split v
 
 # fullscreen, layouts, floating
 bindsym $mod+f fullscreen toggle
@@ -110,8 +112,8 @@ bindsym $mod+Shift+8 move container to workspace number $ws8
 bindsym $mod+Shift+9 move container to workspace number $ws9
 bindsym $mod+Shift+0 move container to workspace number $ws10
 
-# external monitor: Super+Shift+m flips it left <-> right (and remembers that for this monitor),
-# Super+Ctrl+m re-detects the monitors and re-applies the saved layout
+# external monitor: Super+Shift+m flips it left <-> right,
+# Super+Ctrl+m re-applies the layout (after plugging in a screen)
 bindsym $mod+Shift+m exec --no-startup-id ~/.config/i3/flip-monitor.sh
 bindsym $mod+Ctrl+m exec --no-startup-id ~/.config/i3/monitor-setup.sh
 
@@ -122,7 +124,8 @@ bindsym $mod+Ctrl+Shift+Left move workspace to output left
 bindsym $mod+Ctrl+Shift+Right move workspace to output right
 
 # ---- session --------------------------------------------------------------
-bindsym $mod+Shift+c reload
+# reload resets the fallback i3bar to visible, so the top bar is started again after it
+bindsym $mod+Shift+c reload; exec --no-startup-id ~/.config/i3/start-bar.sh
 bindsym $mod+Shift+r restart
 bindsym $mod+Shift+e exec "i3-nagbar -t warning -m 'You pressed the exit shortcut. Do you really want to exit i3? This will end your X session.' -B 'Yes, exit i3' 'i3-msg exit'"
 
@@ -131,11 +134,12 @@ bindsym $mod+Shift+x exec --no-startup-id ~/.config/i3/lock.sh
 bindsym $mod+n exec --no-startup-id ~/.config/i3/notify-dnd.sh
 
 # ---- hardware keys --------------------------------------------------------
-set $refresh_i3status pkill -RTMIN+11 i3blocks
-bindsym XF86AudioRaiseVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +10% && $refresh_i3status
-bindsym XF86AudioLowerVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -10% && $refresh_i3status
-bindsym XF86AudioMute exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle && $refresh_i3status
-bindsym XF86AudioMicMute exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle && $refresh_i3status
+# volume: 5% steps (same as scrolling on the bar), capped at 100% by wpctl itself (-l 1.0)
+set $refresh_bar pkill -RTMIN+11 i3blocks
+bindsym XF86AudioRaiseVolume exec --no-startup-id wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ && $refresh_bar
+bindsym XF86AudioLowerVolume exec --no-startup-id wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && $refresh_bar
+bindsym XF86AudioMute exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && $refresh_bar
+bindsym XF86AudioMicMute exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && $refresh_bar
 bindsym XF86MonBrightnessUp exec --no-startup-id brightnessctl set 5%+
 bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set 5%-
 
