@@ -84,5 +84,9 @@ got = wifi.networks(listing)
 check("wifi menu: one entry per name, current first, escaped ':' kept, hidden names skipped",
       got == [("home", 70, True, True), ("cafe: free", 90, False, False), ("far", 20, True, False)], got)
 
+hide = load("bar-autohide")
+got = [hide.wanted(0, False), hide.wanted(64, False), hide.wanted(0, True)]
+check("bar: shown exactly while Super is held (or in resize mode)", got == [False, True, True], got)
+
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

@@ -16,7 +16,7 @@ UNWANTED = ("pasystray", "dunst")
 # the GNOME desktop itself: must not run inside i3
 GNOME_DESKTOP = ("gnome-shell", "gnome-session-b", "mutter-x11-fram")
 # i3 tools: must not run inside GNOME
-I3_ONLY = ("i3", "i3bar", "i3blocks", "autotiling.py", "gestures.py", "window-shots.py", "polybar", "picom", "nm-applet", "xfce4-power-man",
+I3_ONLY = ("bar-autohide.py", "i3", "i3bar", "i3blocks", "autotiling.py", "gestures.py", "window-shots.py", "polybar", "picom", "nm-applet", "xfce4-power-man",
            "xfce4-notifyd", "xss-lock", "copyq", "i3lock", "pasystray", "dunst")
 
 

@@ -26,7 +26,7 @@ import time
 NAMES = ("i3", "i3bar", "i3blocks", "Xorg", "picom", "ibus-daemon", "ibus-engine-bam", "ibus-x11",
          "ibus-ui-gtk3", "ibus-extension-", "copyq", "nm-applet", "pasystray", "xfce4-power-man",
          "xfce4-notifyd", "xss-lock", "polkit-gnome-au", "polybar", "xfconfd", "libinput-debug-")
-SCRIPTS = ("autotiling.py", "gestures.py", "window-shots.py")
+SCRIPTS = ("autotiling.py", "gestures.py", "window-shots.py", "bar-autohide.py", "bar-title.py")
 TICKS = os.sysconf("SC_CLK_TCK")
 CORES = os.cpu_count() or 1
 

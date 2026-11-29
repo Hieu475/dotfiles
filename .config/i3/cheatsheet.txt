@@ -28,7 +28,7 @@ Super + v                   Force next window to split VERTICALLY (top/bottom)
 Super + f                   Fullscreen
 Super + s                   Stacking layout
 Super + w                   Tabbed layout
-Super + Shift + b           Hide / show the top bar
+Super + Shift + b           Top bar: hidden (hold Super to show) <-> always visible
 Super + Ctrl + b            Open/close btop (CPU / RAM)
 Super + t                   Put ALL windows of the workspace into one row of tabs; again to tile
 Super + e                   Toggle split (default)

@@ -28,8 +28,8 @@ for dir in /proc/[0-9]*; do
     # our Python helpers: the process is named python3 or, if started through its first
     # line, after the script itself
     case $name in
-        python*|gestures.py|window-shots.py|autotiling.py|bar-title.py)
-            tr '\0' ' ' 2>/dev/null <"$dir/cmdline" | grep -qE '/\.config/i3/(autotiling|gestures|window-shots|bar-title)\.py' && wanted=1 ;;
+        python*|gestures.py|window-shots.py|autotiling.py|bar-title.py|bar-autohide.py)
+            tr '\0' ' ' 2>/dev/null <"$dir/cmdline" | grep -qE '/\.config/i3/(autotiling|gestures|window-shots|bar-title|bar-autohide)\.py' && wanted=1 ;;
     esac
     [ "$wanted" = 1 ] && belongs_to_session "$pid" && kill "$pid" 2>/dev/null
 done

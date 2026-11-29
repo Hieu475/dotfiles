@@ -32,8 +32,8 @@ bindsym $mod+Escape exec --no-startup-id ~/.config/i3/toggle-ime.sh
 # ---- smart window / tab management ------------------------------------------
 # Alt+Tab: jump back to the previous window (toggles between the last two, any workspace)
 bindsym Mod1+Tab exec --no-startup-id ~/.config/i3/focus-last.py
-# Super+Shift+b: hide / show the top bar
-bindsym $mod+Shift+b exec --no-startup-id polybar-msg cmd toggle
+# Super+Shift+b: top bar hidden (hold Super to show it) <-> always visible
+bindsym $mod+Shift+b exec --no-startup-id ~/.config/i3/bar-mode.sh
 # btop (CPU / RAM) in a small floating window; press again to close
 bindsym $mod+Ctrl+b exec --no-startup-id ~/.config/i3blocks/scripts/open-btop.sh
 # Super+t: put every window of this workspace into one row of tabs, press again to tile them
