@@ -16,7 +16,7 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends i3-wm python3-i3ipc xvfb xauth xterm x11-utils
+          sudo apt-get install -y --no-install-recommends i3-wm python3-i3ipc python3-pil xvfb xauth xterm x11-utils
       - name: Static checks
         run: xvfb-run -a ./check.sh
       - name: Window management tests
